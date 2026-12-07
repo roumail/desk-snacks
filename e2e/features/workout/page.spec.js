@@ -4,7 +4,7 @@ import { test, expect, goto } from '../../support.js';
 const asFile = new URL('../../../app/index.html', import.meta.url).href;
 
 test.describe('Feature: The page', () => {
-  test.fixme('Scenario: opened as a file, each exercise links to its demo clip', async ({ page }) => {
+  test('Scenario: opened as a file, each exercise links to its demo clip', async ({ page }) => {
     await test.step('When I open the page as a file', async () => {
       await page.goto(asFile);
     });
@@ -15,7 +15,7 @@ test.describe('Feature: The page', () => {
     });
   });
 
-  test.fixme('Scenario: on the site there are no demo links', async ({ page }) => {
+  test('Scenario: on the site there are no demo links', async ({ page }) => {
     await test.step('When I open the page from the site', async () => {
       await goto(page);
     });
@@ -26,7 +26,7 @@ test.describe('Feature: The page', () => {
     });
   });
 
-  test.fixme('Scenario: the page fits the iPhone screen @iphone', async ({ page }) => {
+  test('Scenario: the page fits the iPhone screen @iphone', async ({ page }) => {
     await test.step('When I open the page on an iPhone', async () => {
       await goto(page);
     });

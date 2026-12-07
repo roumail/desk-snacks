@@ -4,6 +4,7 @@ export { expect };
 
 const PROGRESS = 'https://api.github.com/repos/roumail/desk-snacks/contents/progress.json';
 export const TOKEN = 'test-token';
+const CORS = { 'Access-Control-Allow-Origin': '*' };
 
 const ticks = (keys) => JSON.stringify(Object.fromEntries(keys.map((k) => [k, true])));
 
@@ -35,15 +36,17 @@ export const test = base.extend({
     await page.route('https://api.github.com/**', async (route) => {
       const req = route.request();
       const url = new URL(req.url());
-      requests.push(`${req.method()} ${url.pathname}`);
       if (offline) return route.abort('internetdisconnected');
-      if (req.headers().authorization !== `Bearer ${TOKEN}`) {
-        return route.fulfill({ status: 401, json: { message: 'Bad credentials' } });
+      if (req.method() === 'OPTIONS') {
+        return route.fulfill({ status: 204, headers: { ...CORS, 'Access-Control-Allow-Methods': 'GET, PUT', 'Access-Control-Allow-Headers': 'Authorization, Content-Type, Accept, X-GitHub-Api-Version' } });
       }
-      if (`${url.origin}${url.pathname}` !== PROGRESS) return route.fulfill({ status: 404, json: { message: 'Not Found' } });
+      requests.push(`${req.method()} ${url.pathname}`);
+      const reply = (status, json) => route.fulfill({ status, json, headers: CORS });
+      if (req.headers().authorization !== `Bearer ${TOKEN}`) return reply(401, { message: 'Bad credentials' });
+      if (`${url.origin}${url.pathname}` !== PROGRESS) return reply(404, { message: 'Not Found' });
       if (req.method() === 'GET' && url.searchParams.get('ref') === 'progress') {
         const content = Buffer.from(`${JSON.stringify({ done, skipped })}\n`).toString('base64');
-        return route.fulfill({ json: { sha: String(sha), encoding: 'base64', content } });
+        return reply(200, { sha: String(sha), encoding: 'base64', content });
       }
       if (req.method() === 'PUT' && req.postDataJSON().branch === 'progress') {
         if (tickBeforeNextWrite) {
@@ -53,13 +56,13 @@ export const test = base.extend({
           tickBeforeNextWrite = null;
         }
         const body = req.postDataJSON();
-        if (body.sha !== String(sha)) return route.fulfill({ status: 409, json: { message: 'conflict' } });
+        if (body.sha !== String(sha)) return reply(409, { message: 'conflict' });
         ({ done, skipped } = JSON.parse(Buffer.from(body.content, 'base64').toString()));
         sha += 1;
         commits.push({ message: body.message, done, skipped });
-        return route.fulfill({ json: { content: { sha: String(sha) } } });
+        return reply(200, { content: { sha: String(sha) } });
       }
-      return route.fulfill({ status: 422, json: { message: 'Unexpected request' } });
+      return reply(422, { message: 'Unexpected request' });
     });
     await use({
       has: (doneKeys, skippedKeys = []) => { done = [...doneKeys]; skipped = [...skippedKeys]; sha += 1; },
