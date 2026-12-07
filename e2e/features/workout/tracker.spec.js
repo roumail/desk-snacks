@@ -3,7 +3,7 @@
 import { test, expect, goto, card, slot, today } from '../../support.js';
 
 test.describe('Feature: Tracker', () => {
-  test.fixme('Scenario: the half in progress is the one marked on the tracker', async ({ page, seed }) => {
+  test('Scenario: the half in progress is the one marked on the tracker', async ({ page, seed }) => {
     await test.step('Given it is Mon 7 Dec and its first half is done', async () => {
       await today(page, '2026-12-07');
       await seed.ticks(['2026-12-07-1']);
@@ -15,7 +15,7 @@ test.describe('Feature: Tracker', () => {
     });
   });
 
-  test.fixme('Scenario: the tracker has a row per week and a column per workout day', async ({ page }) => {
+  test('Scenario: the tracker has a row per week and a column per workout day', async ({ page }) => {
     await test.step('Given it is Mon 7 Dec, with Mon, Thu and Fri as workout days', async () => {
       await today(page, '2026-12-07');
       await goto(page);
@@ -27,7 +27,7 @@ test.describe('Feature: Tracker', () => {
     });
   });
 
-  test.fixme('Scenario: tapping an empty circle up to today ticks it and the card moves on', async ({ page }) => {
+  test('Scenario: tapping an empty circle up to today ticks it and the card moves on', async ({ page }) => {
     await test.step('Given it is Mon 7 Dec and nothing is done', async () => {
       await today(page, '2026-12-07');
       await goto(page);
@@ -42,7 +42,7 @@ test.describe('Feature: Tracker', () => {
     });
   });
 
-  test.fixme('Scenario: tapping a ticked circle unticks it and the card goes back to it', async ({ page, seed }) => {
+  test('Scenario: tapping a ticked circle unticks it and the card goes back to it', async ({ page, seed }) => {
     await test.step('Given it is Mon 7 Dec and both its halves are done', async () => {
       await today(page, '2026-12-07');
       await seed.ticks(['2026-12-07-1', '2026-12-07-2']);
@@ -57,7 +57,7 @@ test.describe('Feature: Tracker', () => {
     });
   });
 
-  test.fixme('Scenario: circles after today can’t be tapped', async ({ page }) => {
+  test('Scenario: circles after today can’t be tapped', async ({ page }) => {
     await test.step('Given it is Mon 7 Dec', async () => {
       await today(page, '2026-12-07');
       await goto(page);
@@ -69,7 +69,7 @@ test.describe('Feature: Tracker', () => {
     });
   });
 
-  test.fixme('Scenario: there is no way to clear the whole tracker', async ({ page }) => {
+  test('Scenario: there is no way to clear the whole tracker', async ({ page }) => {
     await test.step('When I open the page', async () => {
       await today(page, '2026-12-07');
       await goto(page);
