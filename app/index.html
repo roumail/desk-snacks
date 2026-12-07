@@ -117,6 +117,7 @@ button.done.alt{background:none!important;border:2px solid var(--ink);color:var(
 .sync .ok{margin:0}
 .sync button{background:none;border:1px solid var(--line);color:var(--ink);border-radius:6px;padding:4px 10px;font:inherit;cursor:pointer}
 .sync input{font:inherit;padding:4px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);min-width:0;flex:1 1 180px}
+.hole.madeup{border:2px solid var(--hot);background:var(--hot2);color:var(--hot)}
 .hole.miss{border:2px solid var(--line);background:repeating-linear-gradient(45deg,transparent 0 4px,var(--line) 4px 6px);color:var(--mute)}
 .hole:disabled{cursor:default;opacity:.35}
 .hole:disabled:hover{border-color:var(--mute);color:var(--mute)}
@@ -148,6 +149,8 @@ button.done.alt{background:none!important;border:2px solid var(--ink);color:var(
 .dots i{width:10px;height:10px;border-radius:50%;border:2px solid var(--mute)}
 .dots i.done{background:var(--hot);border-color:var(--hot)}
 .dots i.skipped{border-style:dotted}
+.dots i.madeup{background:var(--hot2);border-color:var(--hot)}
+.cday[data-made-up]{box-shadow:inset 0 -3px 0 var(--hot)}
 .dots i.missed{border-color:var(--line);background:var(--line)}
 .weeks{margin-top:22px;max-width:560px}
 .wrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:8px 0;border-top:1px solid var(--line)}
@@ -252,7 +255,7 @@ function schedule(list,cut=true){
  });
 }
 
-const KEY="desk-snacks-v1",SKEY="desk-snacks-skipped",BKEY="desk-snacks-blocks",PKEY="desk-snacks-pos",TKEY="desk-snacks-token",QKEY="desk-snacks-pending";
+const KEY="desk-snacks-v1",SKEY="desk-snacks-skipped",BKEY="desk-snacks-blocks",MKEY="desk-snacks-madeup",PKEY="desk-snacks-pos",TKEY="desk-snacks-token",QKEY="desk-snacks-pending";
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k)||"null")||d}catch(e){return d}};
 const validBlocks=(a)=>Array.isArray(a)&&a.length>0&&a.every((b)=>DATE.test(b?.start)&&Array.isArray(b.days)&&b.days.length>0&&b.days.every((d)=>WEEKDAYS.includes(d)));
 const ordered=(b)=>({start:b.start,days:WEEKDAYS.filter((d)=>b.days.includes(d))});
@@ -260,12 +263,16 @@ const doneLoaded=load(KEY,{});
 let done=new Set(Object.keys(doneLoaded).filter((k)=>doneLoaded[k]===true).map(dated).filter((k)=>SLOT.test(k)));
 let skipped=new Set(load(SKEY,[]).map(dated).filter((k)=>SLOT.test(k)));
 let blocks=validBlocks(load(BKEY,null))?load(BKEY,null).map(ordered):[FIRST_BLOCK];
+// Made-up halves: the half's key -> the date it was made up.
+const validMadeUp=(o)=>Object.fromEntries(Object.entries(o&&typeof o==="object"?o:{}).filter(([k,d])=>SLOT.test(k)&&DATE.test(d)));
+let madeUp=validMadeUp(load(MKEY,{}));
 let pos=load(PKEY,{}),pending=load(QKEY,[]);
 let token=null;try{token=localStorage.getItem(TKEY)}catch(e){}
 const sorted=(set)=>[...set].sort();
 const save=()=>{try{
  localStorage.setItem(KEY,JSON.stringify(Object.fromEntries(sorted(done).map((k)=>[k,true]))));
  localStorage.setItem(SKEY,JSON.stringify(sorted(skipped)));
+ localStorage.setItem(MKEY,JSON.stringify(madeUp));
  localStorage.setItem(BKEY,JSON.stringify(blocks));
  localStorage.setItem(PKEY,JSON.stringify(pos));
  localStorage.setItem(QKEY,JSON.stringify(pending));
@@ -273,29 +280,43 @@ const save=()=>{try{
 
 const block=()=>blocks[blocks.length-1];
 const blockSlots=()=>schedule([block()]);
-const stateOf=(s)=>done.has(s.k)?"done":skipped.has(s.k)?"skipped":s.date<todayIso()?"missed":"upcoming";
-const current=()=>blockSlots().find((s)=>stateOf(s)==="upcoming");
+const stateOf=(s)=>done.has(s.k)?"done":madeUp[s.k]?"madeup":skipped.has(s.k)?"skipped":s.date<todayIso()?"missed":"upcoming";
+const counts=(s)=>done.has(s.k)||Boolean(madeUp[s.k]);
+// On a day off, this week's oldest missed half, to make up; otherwise the next half.
+function current(){
+ const t=todayIso(),b=block(),slots=blockSlots();
+ if(t>=b.start&&t<=addDays(b.start,27)&&!b.days.includes(weekday(t))){
+  const weekStart=addDays(b.start,7*Math.floor(daysBetween(b.start,t)/7));
+  const missed=slots.find((s)=>s.date>=weekStart&&stateOf(s)==="missed");
+  if(missed)return {...missed,makeup:true};
+ }
+ return slots.find((s)=>stateOf(s)==="upcoming");
+}
 
 // Every change is an op, so it can be replayed on the branch's latest state.
-const snapshot=(st)=>JSON.stringify([sorted(st.done),sorted(st.skipped),st.blocks]);
+const snapshot=(st)=>JSON.stringify([sorted(st.done),sorted(st.skipped),st.blocks,Object.entries(st.madeUp).sort()]);
 function apply(st,op){
  const before=snapshot(st);
  if(op.op==="done"){st.done.add(op.k);st.skipped.delete(op.k)}
  else if(op.op==="undone")st.done.delete(op.k);
  else if(op.op==="skipped"){st.skipped.add(op.k);st.done.delete(op.k)}
  else if(op.op==="unskipped")st.skipped.delete(op.k);
+ else if(op.op==="madeup"){st.madeUp={...st.madeUp,[op.k]:op.on};st.done.delete(op.k);st.skipped.delete(op.k)}
+ else if(op.op==="unmadeup"){const {[op.k]:_gone,...rest}=st.madeUp;st.madeUp=rest}
  else if(op.op==="settings")st.blocks=[...st.blocks.slice(0,-1),{start:op.start,days:op.days}];
  else if(op.op==="block")st.blocks=[...st.blocks,{start:op.start,days:op.days}];
  return snapshot(st)!==before;
 }
 const halfLabel=(k)=>`${label(k.slice(0,10))}, half ${k.slice(11)}`;
-const message=(op)=>op.op==="settings"?`Settings: ${op.days.join(", ")} from ${withYear(op.start)}`
+const message=(op)=>op.op==="madeup"?`Made up: ${halfLabel(op.k)}, on ${label(op.on)}`
+ :op.op==="unmadeup"?`Not made up: ${halfLabel(op.k)}`
+ :op.op==="settings"?`Settings: ${op.days.join(", ")} from ${withYear(op.start)}`
  :op.op==="block"?`New block from ${withYear(op.start)}`
  :`${{done:"Done",undone:"Undone",skipped:"Skipped",unskipped:"Unskipped"}[op.op]}: ${halfLabel(op.k)}`;
 function change(op){
- const st={done,skipped,blocks};
+ const st={done,skipped,blocks,madeUp};
  apply(st,op);
- ({done,skipped,blocks}=st);
+ ({done,skipped,blocks,madeUp}=st);
  if(token)pending.push(op);
  save();renderAll();
  flush();
@@ -317,10 +338,11 @@ async function readBranch(){
  const j=await res.json(),p=JSON.parse(atob(j.content.replace(/\s/g,"")));
  const raw=[...(Array.isArray(p.done)?p.done:[]),...(Array.isArray(p.skipped)?p.skipped:[])];
  const keys=(a)=>new Set((Array.isArray(a)?a:[]).filter((k)=>typeof k==="string").map(dated).filter((k)=>SLOT.test(k)));
- return {done:keys(p.done),skipped:keys(p.skipped),blocks:validBlocks(p.blocks)?p.blocks.map(ordered):[FIRST_BLOCK],sha:j.sha,
+ return {done:keys(p.done),skipped:keys(p.skipped),blocks:validBlocks(p.blocks)?p.blocks.map(ordered):[FIRST_BLOCK],madeUp:validMadeUp(p.madeUp),sha:j.sha,
   stale:!validBlocks(p.blocks)||raw.some((k)=>OLD.test(k))};
 }
-const content=(st)=>btoa(JSON.stringify({done:sorted(st.done),skipped:sorted(st.skipped),blocks:st.blocks})+"\n");
+const content=(st)=>btoa(JSON.stringify({done:sorted(st.done),skipped:sorted(st.skipped),blocks:st.blocks,
+ ...(Object.keys(st.madeUp).length?{madeUp:st.madeUp}:{})})+"\n");
 async function write(st,sha,msg){
  const res=await call("PUT",{message:msg,branch:"progress",sha,content:content(st)});
  if(res.status===409)return null;
@@ -338,7 +360,7 @@ async function flush(){
    branch={...branch,sha,stale:false};
   }
   while(pending.length){
-   const op=pending[0],next={done:new Set(branch.done),skipped:new Set(branch.skipped),blocks:branch.blocks};
+   const op=pending[0],next={done:new Set(branch.done),skipped:new Set(branch.skipped),blocks:branch.blocks,madeUp:branch.madeUp};
    if(apply(next,op)){
     const sha=await write(next,branch.sha,message(op));
     if(!sha){if(++conflicts<3){branch=await readBranch();continue}throw "unsynced"}
@@ -346,7 +368,7 @@ async function flush(){
    }
    pending.shift();save();
   }
-  ({done,skipped,blocks}=branch);sync="synced";
+  ({done,skipped,blocks,madeUp}=branch);sync="synced";
  }catch(e){
   sync=e==="rejected"?"rejected":"unsynced";
   if(sync==="rejected")askToken=true;
@@ -375,6 +397,7 @@ syncEl.addEventListener("click",(e)=>{
   // Ticks made on this device so far are added to the branch; ones already there change nothing.
   sorted(done).forEach((k)=>pending.push({op:"done",k}));
   sorted(skipped).forEach((k)=>pending.push({op:"skipped",k}));
+  Object.entries(madeUp).forEach(([k,on])=>pending.push({op:"madeup",k,on}));
   save();flush();
  }
 });
@@ -392,14 +415,14 @@ const el=document.getElementById("next");
 function renderNext(){
  const s=current();
  if(!s){
-  el.dataset.slot="";el.dataset.step="block-done";
+  el.dataset.slot="";el.dataset.step="block-done";el.dataset.makeup="false";
   el.innerHTML=`<div class="nh"><small>${dayMonth(block().start)} to ${dayMonth(addDays(block().start,27))}</small><b>4 weeks complete</b></div><div class="pane"><p>Same days, starting today.</p><button class="done" type="button" data-testid="new-block" data-newblock>Start a new block</button></div>`;
   return;
  }
  const w=WEEKS[s.wi],[mn,mx]=w.r,st=steps(s),n=W[s.p].halves[s.h].ex.length;
  const i=pos.k===s.k?Math.min(pos.i,st.length-1):0,cur=st[i];
  const coolAt=st.length-1;
- el.dataset.slot=s.k;el.dataset.step=STEP[cur.t];
+ el.dataset.slot=s.k;el.dataset.step=STEP[cur.t];el.dataset.makeup=String(Boolean(s.makeup));
  const state=(j)=>j<i?"done":j===i?"now":"";
  const skippedRound=(r)=>cur.t==="cool"&&!st.some((x,j)=>j<i&&x.t==="ex"&&x.r===r);
  let bar=`<div class="seg w ${state(1)}"><i><b></b></i><span>Warm-up</span></div>`;
@@ -434,7 +457,7 @@ function renderNext(){
  }
  if(i>0)pane+=`<button class="back" type="button" data-testid="step-back" data-go="${cur.t==="cool"&&pos.b!==undefined?pos.b:i-1}">← Back</button>`;
  pane+=`</div>`;
- el.innerHTML=`<div class="nh"><small>${w.n} · ${label(s.date)} · ${s.h?"afternoon":"morning"}</small><div class="id"><span class="tag ${s.p}">${s.p}</span><b>${W[s.p].name} · Half ${s.h+1}</b><span class="hc">${s.h+1}</span></div></div><div class="bar">${bar}</div>${pane}`;
+ el.innerHTML=`<div class="nh"><small>${w.n} · ${s.makeup?"Make up ":""}${label(s.date)} · ${s.h?"afternoon":"morning"}</small><div class="id"><span class="tag ${s.p}">${s.p}</span><b>${W[s.p].name} · Half ${s.h+1}</b><span class="hc">${s.h+1}</span></div></div><div class="bar">${bar}</div>${pane}`;
 }
 el.addEventListener("click",(e)=>{
  const b=e.target.closest("button");if(!b)return;
@@ -442,7 +465,7 @@ el.addEventListener("click",(e)=>{
  if(b.dataset.watch){playVideo(b.dataset.watch);return}
  if(b.dataset.newblock!==undefined){pos={};change({op:"block",start:todayIso(),days:block().days});return}
  if(b.dataset.go!==undefined){pos={k:s.k,i:+b.dataset.go,...(b.dataset.back===undefined?{}:{b:+b.dataset.back})};save();renderAll()}
- else if(b.dataset.fin!==undefined){pos={};change({op:"done",k:s.k})}
+ else if(b.dataset.fin!==undefined){pos={};change(s.makeup?{op:"madeup",k:s.k,on:todayIso()}:{op:"done",k:s.k})}
  else if(b.dataset.skip!==undefined){pos={};change({op:"skipped",k:s.k})}
 });
 
@@ -462,18 +485,18 @@ function renderGrid(){
    const p=two[0].p,isToday=cs.date===date;
    h+=`<div class="day${cw}"><span class="tag ${p}${isToday?"":" dim"}" title="${W[p].name}" data-testid="tracker-workout-${date}">${p}</span>`+two.map((s)=>{
     const st=stateOf(s),on=st==="done";
-    return `<button type="button" class="hole ${p}${on?" on":""}${st==="skipped"?" skip":""}${st==="missed"?" miss":""}${s.k===cur?" cur"+(going?" go":""):""}${st==="upcoming"&&s.k!==cur?" dim":""}" data-k="${s.k}" data-testid="slot-${s.k}" data-state="${st}" data-current="${s.k===cur}" aria-pressed="${on}" aria-label="${label(date)} workout ${p} ${s.h?"second":"first"} half, ${st}"${s.date>t?" disabled":""}>${s.h+1}</button>`;
+    return `<button type="button" class="hole ${p}${on?" on":""}${st==="skipped"?" skip":""}${st==="missed"?" miss":""}${st==="madeup"?" madeup":""}${s.k===cur?" cur"+(going?" go":""):""}${st==="upcoming"&&s.k!==cur?" dim":""}" data-k="${s.k}" data-testid="slot-${s.k}" data-state="${st}" data-current="${s.k===cur}" aria-pressed="${on}" aria-label="${label(date)} workout ${p} ${s.h?"second":"first"} half, ${st}"${s.date>t?" disabled":""}>${s.h+1}</button>`;
    }).join("")+`</div>`;
   });
  }
  grid.innerHTML=h;
- const n=slots.filter((s)=>done.has(s.k)).length;
+ const n=slots.filter(counts).length;
  document.getElementById("prog").innerHTML=`<span data-testid="tracker-count">${n} of ${slots.length} halves done</span><i><s style="width:${n/slots.length*100}%"></s></i>`;
 }
 grid.addEventListener("click",(e)=>{
  const b=e.target.closest(".hole");if(!b||b.disabled)return;
  const k=b.dataset.k;
- change({op:skipped.has(k)?"unskipped":done.has(k)?"undone":"done",k});
+ change({op:madeUp[k]?"unmadeup":skipped.has(k)?"unskipped":done.has(k)?"undone":"done",k});
  grid.querySelector(`[data-k="${k}"]`)?.focus();
 });
 
@@ -592,14 +615,14 @@ function renderDashboard(){
  const [y,m]=month.split("-").map(Number),lead=(new Date(y,m-1,1).getDay()+6)%7,count=new Date(y,m,0).getDate();
  let cells=WEEKDAYS.map((d)=>`<div class="wd">${d}</div>`).join("")+"<div></div>".repeat(lead);
  for(let d=1;d<=count;d++){
-  const date=`${y}-${pad(m)}-${pad(d)}`,two=byDate.get(date);
-  cells+=`<div class="cday${date===t?" today":""}" data-testid="day-${date}"${two?` data-halves="${two.map(stateOf).join(" ")}"`:""}><span>${d}</span>${two?`<span class="dots">${two.map((s)=>`<i class="${stateOf(s)}"></i>`).join("")}</span>`:""}</div>`;
+  const date=`${y}-${pad(m)}-${pad(d)}`,two=byDate.get(date),made=Object.keys(madeUp).filter((k)=>madeUp[k]===date).sort();
+  cells+=`<div class="cday${date===t?" today":""}" data-testid="day-${date}"${two?` data-halves="${two.map(stateOf).join(" ")}"`:""}${made.length?` data-made-up="${made.join(" ")}"`:""}><span>${d}</span>${two?`<span class="dots">${two.map((s)=>`<i class="${stateOf(s)}"></i>`).join("")}</span>`:""}</div>`;
  }
  const weeks=blocks.flatMap((b,bi)=>{
   const end=bi+1<blocks.length?addDays(blocks[bi+1].start,-1):addDays(b.start,27);
   return [0,1,2,3].map((wi)=>addDays(b.start,7*wi)).filter((ws)=>ws<=t&&ws<=end).map((ws)=>{
    const sl=all.filter((s)=>s.block===bi&&s.date>=ws&&s.date<=addDays(ws,6));
-   return {ws,n:sl.filter((s)=>done.has(s.k)).length,of:sl.length};
+   return {ws,n:sl.filter(counts).length,of:sl.length};
   });
  });
  view.innerHTML=`<section class="band"><div class="wrap view" data-testid="dashboard"><h2>Dashboard</h2>
