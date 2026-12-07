@@ -128,6 +128,56 @@ test.describe('Feature: Exercise videos', () => {
     });
   });
 
+  test('Scenario: once the shelf has been read, exercises without a video are flagged', async ({ page, google }) => {
+    await test.step('Given the shelf has only the Dumbbell row and Plank videos, and I played one', async () => {
+      google.shelfHasOnly(['bodyrow.shelfvideo', 'plank.shelfvideo']);
+      await openVideos(page);
+      await page.getByTestId('play-bodyrow').click();
+      await expectPlaying(page);
+      await page.getByTestId('close-video').click();
+    });
+    await test.step('Then the six others say they are not on the shelf, and can’t be played', async () => {
+      await expect(page.locator('[data-testid="video-row"][data-missing="true"]')).toHaveCount(6);
+      const lunge = page.getByTestId('video-row').filter({ hasText: 'Half lunge' });
+      await expect(lunge).toContainText('Not on the shelf');
+      await expect(page.getByTestId('play-lunge')).toBeDisabled();
+      await expect(page.getByTestId('play-plank')).toBeEnabled();
+    });
+  });
+
+  test('Scenario: before the shelf has been read, nothing is flagged', async ({ page, google }) => {
+    await test.step('Given the shelf has only the Dumbbell row video', async () => {
+      google.shelfHasOnly(['bodyrow.shelfvideo']);
+    });
+    await test.step('When I open Videos, not signed in yet', async () => {
+      await openVideos(page);
+    });
+    await test.step('Then every exercise can be played', async () => {
+      await expect(page.locator('[data-testid="video-row"][data-missing="true"]')).toHaveCount(0);
+      expect(google.signIns()).toBe(0);
+    });
+  });
+
+  test('Scenario: Watch demo is flagged on an exercise without a video', async ({ page, google }) => {
+    await test.step('Given the shelf has only the Plank video, and it was read when I played it', async () => {
+      google.shelfHasOnly(['plank.shelfvideo']);
+      await openVideos(page);
+      await page.getByTestId('play-plank').click();
+      await expectPlaying(page);
+      await page.getByTestId('close-video').click();
+      await page.getByTestId('back-to-plan').click();
+    });
+    await test.step('When I get to the first exercise, Dumbbell row', async () => {
+      await next(page).click();
+      await next(page).click();
+      await expect(card(page)).toContainText('Dumbbell row, 5 kg');
+    });
+    await test.step('Then its Watch demo says there is no video, and is disabled', async () => {
+      await expect(page.getByTestId('watch-demo')).toHaveText('No demo on the shelf');
+      await expect(page.getByTestId('watch-demo')).toBeDisabled();
+    });
+  });
+
   test('Scenario: a video made before the rename plays too', async ({ page, google }) => {
     await test.step('Given the Dumbbell row video is a .kidsvideo file', async () => {
       google.shelfHasOnly(['bodyrow.kidsvideo']);

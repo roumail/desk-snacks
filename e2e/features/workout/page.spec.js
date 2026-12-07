@@ -1,7 +1,28 @@
-// Feature: the page on a phone. Exercise videos: videos.spec.js.
+// Feature: the page itself: its version, and how it fits a phone. Exercise videos: videos.spec.js.
 import { test, expect, goto } from '../../support.js';
 
 test.describe('Feature: The page', () => {
+  test('Scenario: the home screen shows the deployed version', async ({ page }) => {
+    await test.step('Given the site was deployed as v1.2.0', async () => {
+      await page.route('**/version.json', (route) => route.fulfill({ json: { version: 'v1.2.0', commit: '9f25bf7' } }));
+    });
+    await test.step('When I open the page', async () => {
+      await goto(page);
+    });
+    await test.step('Then the version is next to the title', async () => {
+      await expect(page.getByTestId('app-version')).toHaveText('v1.2.0');
+    });
+  });
+
+  test('Scenario: a copy that wasn’t deployed shows "dev"', async ({ page }) => {
+    await test.step('When I open a page that has no version.json', async () => {
+      await goto(page);
+    });
+    await test.step('Then the version says dev', async () => {
+      await expect(page.getByTestId('app-version')).toHaveText('dev');
+    });
+  });
+
   test('Scenario: the page fits the iPhone screen @iphone', async ({ page }) => {
     await test.step('When I open the page on an iPhone', async () => {
       await goto(page);
