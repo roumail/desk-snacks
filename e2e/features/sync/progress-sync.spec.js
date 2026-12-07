@@ -87,6 +87,7 @@ test.describe('Feature: Progress sync', () => {
       await seed.token(TOKEN);
       github.has(['0-0-1', '0-0-2']);
       await goto(page);
+      await expect(status(page)).toHaveAttribute('data-sync', 'synced');
     });
     await test.step('When I tap the circle of Week 1 Mon, half 2', async () => {
       await slot(page, '0-0-2').click();
@@ -102,6 +103,7 @@ test.describe('Feature: Progress sync', () => {
       await seed.token(TOKEN);
       github.has(['0-0-1', '0-0-2']);
       await goto(page);
+      await expect(status(page)).toHaveAttribute('data-sync', 'synced');
     });
     await test.step('When I clear the tracker', async () => {
       await page.getByTestId('clear-tracker').click();
@@ -132,6 +134,7 @@ test.describe('Feature: Progress sync', () => {
       await seed.token(TOKEN);
       github.has([], ['0-0-1']);
       await goto(page);
+      await expect(status(page)).toHaveAttribute('data-sync', 'synced');
     });
     await test.step('When I tap its circle', async () => {
       await slot(page, '0-0-1').click();
