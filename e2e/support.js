@@ -90,6 +90,7 @@ export const test = base.extend({
     let setUp = true;
     let signInCloses = false;
     let signIns = 0;
+    const weeks = {}; // week number -> file names in its "Week N" folder
     let shelf = ['bodyrow.shelfvideo', 'pike-stand.shelfvideo', 'lunge.shelfvideo', 'hollow-body-crunch.shelfvideo',
       'incline-push-up.shelfvideo', 'easy-bridge-raise.shelfvideo', 'squat.shelfvideo', 'plank.shelfvideo'];
     await page.route('**/google.json', (route) => (setUp
@@ -119,13 +120,19 @@ export const test = base.extend({
       if ((url.searchParams.get('q') ?? '').includes("name = 'Desk Snacks'")) {
         return route.fulfill({ headers, json: { files: [{ id: 'desk-snacks-folder', name: 'Desk Snacks' }] } });
       }
-      return route.fulfill({ headers, json: { files: shelf.map((name, i) => ({ id: `file-${i}`, name, size: String(clip.length) })) } });
+      const week = /'week-(\d)' in parents/.exec(url.searchParams.get('q') ?? '');
+      if (week) {
+        return route.fulfill({ headers, json: { files: weeks[week[1]].map((name, i) => ({ id: `week-${week[1]}-file-${i}`, name, size: String(clip.length) })) } });
+      }
+      const folders = Object.keys(weeks).map((n) => ({ id: `week-${n}`, name: `Week ${n}`, mimeType: 'application/vnd.google-apps.folder' }));
+      return route.fulfill({ headers, json: { files: [...shelf.map((name, i) => ({ id: `file-${i}`, name, size: String(clip.length) })), ...folders] } });
     });
     await use({
       notSetUp: () => { setUp = false; },
       signInWillClose: () => { signInCloses = true; },
       signIns: () => signIns,
       shelfHasOnly: (names) => { shelf = names; },
+      weekFolderHas: (n, names) => { weeks[n] = names; },
     });
   },
 });
