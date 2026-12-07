@@ -26,7 +26,7 @@ test.describe('Feature: Progress sync', () => {
     await today(page, '2026-12-07');
   });
 
-  test.fixme('Scenario: without a token, ticks stay on this device', async ({ page, github }) => {
+  test('Scenario: without a token, ticks stay on this device', async ({ page, github }) => {
     await test.step('Given no token is saved', async () => {
       await goto(page);
     });
@@ -41,7 +41,7 @@ test.describe('Feature: Progress sync', () => {
     });
   });
 
-  test.fixme('Scenario: on a new device, saving the token brings the progress back', async ({ page, github }) => {
+  test('Scenario: on a new device, saving the token brings the progress back', async ({ page, github }) => {
     await test.step('Given Mon 7 Dec is done on the progress branch, this device has nothing, and it is Thu 10 Dec', async () => {
       await today(page, '2026-12-10');
       github.has({ done: ['2026-12-07-1', '2026-12-07-2'], skipped: [], blocks: BLOCKS });
@@ -59,7 +59,7 @@ test.describe('Feature: Progress sync', () => {
     });
   });
 
-  test.fixme('Scenario: progress from another device shows when the page opens', async ({ page, seed, github }) => {
+  test('Scenario: progress from another device shows when the page opens', async ({ page, seed, github }) => {
     await test.step('Given a token is saved, and the branch has Mon 7 Dec, half 1 skipped and half 2 done', async () => {
       await seed.token(TOKEN);
       github.has({ done: ['2026-12-07-2'], skipped: ['2026-12-07-1'], blocks: BLOCKS });
@@ -75,7 +75,7 @@ test.describe('Feature: Progress sync', () => {
     });
   });
 
-  test.fixme('Scenario: finishing a half is saved as a commit', async ({ page, seed, github }) => {
+  test('Scenario: finishing a half is saved as a commit', async ({ page, seed, github }) => {
     await test.step('Given a token is saved and nothing is done', async () => {
       await seed.token(TOKEN);
       await goto(page);
@@ -89,7 +89,7 @@ test.describe('Feature: Progress sync', () => {
     });
   });
 
-  test.fixme('Scenario: unticking a circle is saved as a commit', async ({ page, seed, github }) => {
+  test('Scenario: unticking a circle is saved as a commit', async ({ page, seed, github }) => {
     await test.step('Given a token is saved and the branch has Mon 7 Dec done', async () => {
       await seed.token(TOKEN);
       github.has({ done: ['2026-12-07-1', '2026-12-07-2'], skipped: [], blocks: BLOCKS });
@@ -105,7 +105,7 @@ test.describe('Feature: Progress sync', () => {
     });
   });
 
-  test.fixme('Scenario: skipping a half is saved as a commit', async ({ page, seed, github }) => {
+  test('Scenario: skipping a half is saved as a commit', async ({ page, seed, github }) => {
     await test.step('Given a token is saved and nothing is done', async () => {
       await seed.token(TOKEN);
       await goto(page);
@@ -119,7 +119,7 @@ test.describe('Feature: Progress sync', () => {
     });
   });
 
-  test.fixme('Scenario: undoing a skip is saved as a commit', async ({ page, seed, github }) => {
+  test('Scenario: undoing a skip is saved as a commit', async ({ page, seed, github }) => {
     await test.step('Given a token is saved and the branch has Mon 7 Dec, half 1 skipped', async () => {
       await seed.token(TOKEN);
       github.has({ done: [], skipped: ['2026-12-07-1'], blocks: BLOCKS });
@@ -135,7 +135,7 @@ test.describe('Feature: Progress sync', () => {
     });
   });
 
-  test.fixme('Scenario: a tick saved by another device meanwhile is kept', async ({ page, seed, github }) => {
+  test('Scenario: a tick saved by another device meanwhile is kept', async ({ page, seed, github }) => {
     await test.step('Given a token is saved, and another device ticks Mon 7 Dec, half 2 just before my next save', async () => {
       await seed.token(TOKEN);
       await goto(page);
@@ -152,7 +152,7 @@ test.describe('Feature: Progress sync', () => {
     });
   });
 
-  test.fixme('Scenario: ticks made on this device before the token are added to the branch', async ({ page, seed, github }) => {
+  test('Scenario: ticks made on this device before the token are added to the branch', async ({ page, seed, github }) => {
     await test.step('Given this device has Mon 7 Dec, half 1 done and no token, and the branch has half 2', async () => {
       await seed.ticks(['2026-12-07-1']);
       github.has({ done: ['2026-12-07-2'], skipped: [], blocks: BLOCKS });
@@ -168,7 +168,7 @@ test.describe('Feature: Progress sync', () => {
     });
   });
 
-  test.fixme('Scenario: a change made offline waits, and Retry sends it', async ({ page, seed, github }) => {
+  test('Scenario: a change made offline waits, and Retry sends it', async ({ page, seed, github }) => {
     await test.step('Given a token is saved and the connection is down', async () => {
       await seed.token(TOKEN);
       await goto(page);
@@ -193,7 +193,7 @@ test.describe('Feature: Progress sync', () => {
     });
   });
 
-  test.fixme('Scenario: a change still waiting is sent when the page opens again', async ({ page, seed, github }) => {
+  test('Scenario: a change still waiting is sent when the page opens again', async ({ page, seed, github }) => {
     await test.step('Given a half was finished while offline', async () => {
       await seed.token(TOKEN);
       await goto(page);
@@ -212,7 +212,7 @@ test.describe('Feature: Progress sync', () => {
     });
   });
 
-  test.fixme('Scenario: a token GitHub refuses is asked for again, and nothing is lost', async ({ page, seed, github }) => {
+  test('Scenario: a token GitHub refuses is asked for again, and nothing is lost', async ({ page, seed, github }) => {
     await test.step('Given an expired token is saved, and I finished a half', async () => {
       await seed.token('expired-token');
       await goto(page);
@@ -234,7 +234,7 @@ test.describe('Feature: Progress sync', () => {
     });
   });
 
-  test.fixme('Scenario: moving through a half sends nothing', async ({ page, seed, github }) => {
+  test('Scenario: moving through a half sends nothing', async ({ page, seed, github }) => {
     await test.step('Given a token is saved and the page has loaded the branch', async () => {
       await seed.token(TOKEN);
       await goto(page);
@@ -250,7 +250,7 @@ test.describe('Feature: Progress sync', () => {
     });
   });
 
-  test.fixme('Scenario: ticks saved before halves had dates are moved to their dates, in one commit', async ({ page, seed, github }) => {
+  test('Scenario: ticks saved before halves had dates are moved to their dates, in one commit', async ({ page, seed, github }) => {
     await test.step('Given a token is saved, the branch still has week-day-half ticks and no blocks, and it is Thu 10 Dec', async () => {
       await today(page, '2026-12-10');
       await seed.token(TOKEN);
@@ -269,7 +269,7 @@ test.describe('Feature: Progress sync', () => {
     });
   });
 
-  test.fixme('Scenario: ticks on this device from before dates are moved to their dates', async ({ page, seed }) => {
+  test('Scenario: ticks on this device from before dates are moved to their dates', async ({ page, seed }) => {
     await test.step('Given this device has the week-day-half tick 0-0-1 and no token', async () => {
       await seed.ticks(['0-0-1']);
     });

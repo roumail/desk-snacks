@@ -9,7 +9,7 @@ const open = async (page) => {
 };
 
 test.describe('Feature: Dashboard', () => {
-  test.fixme('Scenario: the streak counts workout days in a row with both halves done', async ({ page, seed }) => {
+  test('Scenario: the streak counts workout days in a row with both halves done', async ({ page, seed }) => {
     await test.step('Given Mon 7, Thu 10 and Fri 11 Dec are fully done, and it is Mon 14 Dec', async () => {
       await today(page, '2026-12-14');
       await seed.ticks(['2026-12-07-1', '2026-12-07-2', '2026-12-10-1', '2026-12-10-2', '2026-12-11-1', '2026-12-11-2']);
@@ -22,7 +22,7 @@ test.describe('Feature: Dashboard', () => {
     });
   });
 
-  test.fixme('Scenario: a skipped or missed half ends the streak', async ({ page, seed }) => {
+  test('Scenario: a skipped or missed half ends the streak', async ({ page, seed }) => {
     await test.step('Given Mon 7 and Fri 11 Dec are fully done, Thu 10 Dec has a skipped half, and it is Mon 14 Dec', async () => {
       await today(page, '2026-12-14');
       await seed.ticks(['2026-12-07-1', '2026-12-07-2', '2026-12-10-1', '2026-12-11-1', '2026-12-11-2']);
@@ -36,7 +36,7 @@ test.describe('Feature: Dashboard', () => {
     });
   });
 
-  test.fixme('Scenario: the calendar shows each workout day’s halves', async ({ page, seed }) => {
+  test('Scenario: the calendar shows each workout day’s halves', async ({ page, seed }) => {
     await test.step('Given on Mon 7 Dec both halves were done, Thu 10 Dec nothing, Fri 11 Dec one done and one skipped; it is Mon 14 Dec', async () => {
       await today(page, '2026-12-14');
       await seed.ticks(['2026-12-07-1', '2026-12-07-2', '2026-12-11-1']);
@@ -55,7 +55,7 @@ test.describe('Feature: Dashboard', () => {
     });
   });
 
-  test.fixme('Scenario: the calendar moves between months', async ({ page }) => {
+  test('Scenario: the calendar moves between months', async ({ page }) => {
     await test.step('Given the dashboard is open on Mon 14 Dec', async () => {
       await today(page, '2026-12-14');
       await open(page);
@@ -71,7 +71,7 @@ test.describe('Feature: Dashboard', () => {
     });
   });
 
-  test.fixme('Scenario: weekly totals count the halves done of those planned, up to this week', async ({ page, seed }) => {
+  test('Scenario: weekly totals count the halves done of those planned, up to this week', async ({ page, seed }) => {
     await test.step('Given four halves were done in the first week, and it is Mon 14 Dec', async () => {
       await today(page, '2026-12-14');
       await seed.ticks(['2026-12-07-1', '2026-12-07-2', '2026-12-11-1', '2026-12-11-2']);
@@ -86,7 +86,7 @@ test.describe('Feature: Dashboard', () => {
     });
   });
 
-  test.fixme('Scenario: earlier blocks stay in the history', async ({ page, seed }) => {
+  test('Scenario: earlier blocks stay in the history', async ({ page, seed }) => {
     await test.step('Given a second block started on Mon 4 Jan, after a December with ticks, and it is Tue 5 Jan', async () => {
       await today(page, '2027-01-05');
       await seed.blocks([FIRST_BLOCK, { start: '2027-01-04', days: ['Mon', 'Thu', 'Fri'] }]);
@@ -103,7 +103,7 @@ test.describe('Feature: Dashboard', () => {
     });
   });
 
-  test.fixme('Scenario: going back returns to the plan', async ({ page }) => {
+  test('Scenario: going back returns to the plan', async ({ page }) => {
     await test.step('Given the dashboard is open', async () => {
       await today(page, '2026-12-07');
       await open(page);

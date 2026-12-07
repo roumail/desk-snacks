@@ -5,7 +5,7 @@ import { test, expect, goto, card, slot, next, today } from '../../support.js';
 const WEEK_1 = ['2026-12-07-1', '2026-12-07-2', '2026-12-10-1', '2026-12-10-2', '2026-12-11-1', '2026-12-11-2'];
 
 test.describe('Feature: Up next', () => {
-  test.fixme('Scenario: the card opens on the start screen of the first half not done', async ({ page, seed }) => {
+  test('Scenario: the card opens on the start screen of the first half not done', async ({ page, seed }) => {
     await test.step('Given it is Mon 7 Dec and its first half is done', async () => {
       await today(page, '2026-12-07');
       await seed.ticks(['2026-12-07-1']);
@@ -24,7 +24,7 @@ test.describe('Feature: Up next', () => {
     });
   });
 
-  test.fixme('Scenario: a half in Week 1 can end after one round', async ({ page }) => {
+  test('Scenario: a half in Week 1 can end after one round', async ({ page }) => {
     await test.step('Given it is Mon 7 Dec and nothing is done', async () => {
       await today(page, '2026-12-07');
       await goto(page);
@@ -61,7 +61,7 @@ test.describe('Feature: Up next', () => {
     });
   });
 
-  test.fixme('Scenario: the optional round 2 in Week 1', async ({ page, seed }) => {
+  test('Scenario: the optional round 2 in Week 1', async ({ page, seed }) => {
     await test.step('Given I am resting after round 1 of Mon 7 Dec, half 1', async () => {
       await today(page, '2026-12-07');
       await seed.place('2026-12-07-1', 4);
@@ -78,7 +78,7 @@ test.describe('Feature: Up next', () => {
     });
   });
 
-  test.fixme('Scenario: in Week 2 both rounds are done, so the rest has no cool-down choice', async ({ page, seed }) => {
+  test('Scenario: in Week 2 both rounds are done, so the rest has no cool-down choice', async ({ page, seed }) => {
     await test.step('Given it is Mon 14 Dec and Week 1 is done', async () => {
       await today(page, '2026-12-14');
       await seed.ticks(WEEK_1);
@@ -100,7 +100,7 @@ test.describe('Feature: Up next', () => {
     });
   });
 
-  test.fixme('Scenario: Back from the cool-down returns to the last exercise done', async ({ page, seed }) => {
+  test('Scenario: Back from the cool-down returns to the last exercise done', async ({ page, seed }) => {
     await test.step('Given I cooled down after round 1 on Mon 7 Dec', async () => {
       await today(page, '2026-12-07');
       await seed.place('2026-12-07-1', 4);
@@ -116,7 +116,7 @@ test.describe('Feature: Up next', () => {
     });
   });
 
-  test.fixme('Scenario: my place in a half is kept when the page is opened again', async ({ page }) => {
+  test('Scenario: my place in a half is kept when the page is opened again', async ({ page }) => {
     await test.step('Given I am at the first exercise of a half', async () => {
       await today(page, '2026-12-07');
       await goto(page);

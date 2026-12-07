@@ -7,7 +7,7 @@ const BLOCK_1 = ['07', '10', '11', '14', '17', '18', '21', '24', '25', '28', '31
   .flatMap((d) => [`${d}-1`, `${d}-2`]);
 
 test.describe('Feature: Schedule', () => {
-  test.fixme('Scenario: the card shows today’s first half, dated', async ({ page }) => {
+  test('Scenario: the card shows today’s first half, dated', async ({ page }) => {
     await test.step('Given it is Mon 7 Dec, the first day of the block', async () => {
       await today(page, '2026-12-07');
     });
@@ -21,7 +21,7 @@ test.describe('Feature: Schedule', () => {
     });
   });
 
-  test.fixme('Scenario: workouts alternate A and B across the workout days', async ({ page }) => {
+  test('Scenario: workouts alternate A and B across the workout days', async ({ page }) => {
     await test.step('When I open the page on Mon 7 Dec', async () => {
       await today(page, '2026-12-07');
       await goto(page);
@@ -33,7 +33,7 @@ test.describe('Feature: Schedule', () => {
     });
   });
 
-  test.fixme('Scenario: a half not done by the end of its day is missed, and the card moves on', async ({ page }) => {
+  test('Scenario: a half not done by the end of its day is missed, and the card moves on', async ({ page }) => {
     await test.step('Given nothing was done on Mon 7 Dec, and it is now Thu 10 Dec', async () => {
       await today(page, '2026-12-10');
     });
@@ -48,7 +48,7 @@ test.describe('Feature: Schedule', () => {
     });
   });
 
-  test.fixme('Scenario: a missed half I did after all can be ticked', async ({ page }) => {
+  test('Scenario: a missed half I did after all can be ticked', async ({ page }) => {
     await test.step('Given it is Thu 10 Dec and Mon 7 Dec, half 1 is missed', async () => {
       await today(page, '2026-12-10');
       await goto(page);
@@ -63,7 +63,7 @@ test.describe('Feature: Schedule', () => {
     });
   });
 
-  test.fixme('Scenario: after the 4 weeks the card offers a new block, and the old one stays in the history', async ({ page, seed }) => {
+  test('Scenario: after the 4 weeks the card offers a new block, and the old one stays in the history', async ({ page, seed }) => {
     await test.step('Given every half of the block is done, and it is Mon 4 Jan', async () => {
       await today(page, '2027-01-04');
       await seed.ticks(BLOCK_1);

@@ -5,7 +5,7 @@ import { test, expect, goto, card, slot, next, today } from '../../support.js';
 const skip = (page) => page.getByTestId('skip-half');
 
 test.describe('Feature: Skipping a half', () => {
-  test.fixme('Scenario: skipping a half moves the card to the next one', async ({ page }) => {
+  test('Scenario: skipping a half moves the card to the next one', async ({ page }) => {
     await test.step('Given it is Mon 7 Dec and nothing is done', async () => {
       await today(page, '2026-12-07');
       await goto(page);
@@ -23,7 +23,7 @@ test.describe('Feature: Skipping a half', () => {
     });
   });
 
-  test.fixme('Scenario: a half can only be skipped from its start screen', async ({ page }) => {
+  test('Scenario: a half can only be skipped from its start screen', async ({ page }) => {
     await test.step('Given I started the warm-up', async () => {
       await today(page, '2026-12-07');
       await goto(page);
@@ -35,7 +35,7 @@ test.describe('Feature: Skipping a half', () => {
     });
   });
 
-  test.fixme('Scenario: tapping a skipped circle undoes the skip', async ({ page, seed }) => {
+  test('Scenario: tapping a skipped circle undoes the skip', async ({ page, seed }) => {
     await test.step('Given it is Mon 7 Dec and its first half was skipped', async () => {
       await today(page, '2026-12-07');
       await seed.skips(['2026-12-07-1']);

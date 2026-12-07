@@ -6,7 +6,7 @@ const status = (page) => page.getByTestId('sync-status');
 const day = (page, name) => page.getByTestId(`weekday-${name}`);
 
 test.describe('Feature: Settings', () => {
-  test.fixme('Scenario: settings show the current workout days and start date', async ({ page }) => {
+  test('Scenario: settings show the current workout days and start date', async ({ page }) => {
     await test.step('Given it is Mon 7 Dec, in the first block', async () => {
       await today(page, '2026-12-07');
       await goto(page);
@@ -22,7 +22,7 @@ test.describe('Feature: Settings', () => {
     });
   });
 
-  test.fixme('Scenario: new workout days and start date reshape the plan', async ({ page }) => {
+  test('Scenario: new workout days and start date reshape the plan', async ({ page }) => {
     await test.step('Given it is Tue 8 Dec and settings are open', async () => {
       await today(page, '2026-12-08');
       await goto(page);
@@ -41,7 +41,7 @@ test.describe('Feature: Settings', () => {
     });
   });
 
-  test.fixme('Scenario: at least one workout day is needed', async ({ page }) => {
+  test('Scenario: at least one workout day is needed', async ({ page }) => {
     await test.step('Given settings are open', async () => {
       await today(page, '2026-12-07');
       await goto(page);
@@ -57,7 +57,7 @@ test.describe('Feature: Settings', () => {
     });
   });
 
-  test.fixme('Scenario: going back leaves the settings unchanged', async ({ page }) => {
+  test('Scenario: going back leaves the settings unchanged', async ({ page }) => {
     await test.step('Given I unticked Thu in settings, without saving', async () => {
       await today(page, '2026-12-07');
       await goto(page);
@@ -72,7 +72,7 @@ test.describe('Feature: Settings', () => {
     });
   });
 
-  test.fixme('Scenario: saved settings are a commit on the progress branch', async ({ page, seed, github }) => {
+  test('Scenario: saved settings are a commit on the progress branch', async ({ page, seed, github }) => {
     await test.step('Given a token is saved and it is Tue 8 Dec', async () => {
       await today(page, '2026-12-08');
       await seed.token(TOKEN);
@@ -94,7 +94,7 @@ test.describe('Feature: Settings', () => {
     });
   });
 
-  test.fixme('Scenario: settings saved on another device show when the page opens', async ({ page, seed, github }) => {
+  test('Scenario: settings saved on another device show when the page opens', async ({ page, seed, github }) => {
     await test.step('Given a token is saved, and the branch has Tue and Sat from 8 Dec', async () => {
       await today(page, '2026-12-08');
       await seed.token(TOKEN);
@@ -109,7 +109,7 @@ test.describe('Feature: Settings', () => {
     });
   });
 
-  test.fixme('Scenario: a new block is a commit that keeps the earlier one', async ({ page, seed, github }) => {
+  test('Scenario: a new block is a commit that keeps the earlier one', async ({ page, seed, github }) => {
     await test.step('Given a token is saved, the first block is over, and it is Mon 4 Jan', async () => {
       await today(page, '2027-01-04');
       await seed.token(TOKEN);
