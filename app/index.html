@@ -128,6 +128,7 @@ button.done.alt{background:none!important;border:2px solid var(--ink);color:var(
 .ver{font:500 14px Inter,sans-serif;color:var(--mute);letter-spacing:0;vertical-align:middle}
 .vrow .miss{font-size:14px;color:var(--mute);margin-left:auto}
 .vrow button:disabled,.watch:disabled{opacity:.45;cursor:default}
+.wv{display:block;margin-top:4px;background:none;border:0;padding:0;color:var(--hot);font:600 13px Inter,sans-serif;cursor:pointer;min-height:24px}
 .vh{font-size:16px;margin:18px 0 4px;color:var(--mute);font-family:Inter,sans-serif;font-weight:600}
 .view fieldset{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:0 0 16px;display:flex;flex-wrap:wrap;gap:4px 14px}
 .view legend{font-weight:600;padding:0 6px}
@@ -477,7 +478,8 @@ function renderGrid(){
  let h='<div class="hd" style="padding-left:14px"></div>'+b.days.map((d)=>`<div class="hd" data-testid="tracker-day">${d}</div>`).join("");
  for(let wi=0;wi<4;wi++){
   const ws=addDays(b.start,7*wi),cw=wi===cs.wi?" cw":"";
-  h+=`<div class="wk${cw}${cw?"":" dim"}" data-testid="tracker-week">Week ${wi+1}<small>${dayMonth(ws)}</small></div>`;
+  const nv=weekFiles?.[wi+1]?.length??0;
+  h+=`<div class="wk${cw}${cw?"":" dim"}" data-testid="tracker-week">Week ${wi+1}<small>${dayMonth(ws)}</small>${nv?`<button type="button" class="wv" data-testid="week-videos-${wi+1}" data-week-videos="${wi+1}">▶ ${nv} video${nv===1?"":"s"}</button>`:""}</div>`;
   b.days.forEach((d)=>{
    const date=[0,1,2,3,4,5,6].map((i)=>addDays(ws,i)).find((x)=>weekday(x)===d);
    const two=slots.filter((s)=>s.date===date);
@@ -493,7 +495,10 @@ function renderGrid(){
  const n=slots.filter(counts).length;
  document.getElementById("prog").innerHTML=`<span data-testid="tracker-count">${n} of ${slots.length} halves done</span><i><s style="width:${n/slots.length*100}%"></s></i>`;
 }
+let focusWeek=null;
 grid.addEventListener("click",(e)=>{
+ const wv=e.target.closest("[data-week-videos]");
+ if(wv){focusWeek=wv.dataset.weekVideos;location.hash="videos";return}
  const b=e.target.closest(".hole");if(!b||b.disabled)return;
  const k=b.dataset.k;
  change({op:madeUp[k]?"unmadeup":skipped.has(k)?"unskipped":done.has(k)?"undone":"done",k});
@@ -546,32 +551,49 @@ async function drive(url,headers={}){
  if(!res.ok)throw new Error("Google Drive can't be reached.");
  return res;
 }
+const FOLDER="application/vnd.google-apps.folder";
+// The Desk Snacks folder's files, and the files in its "Week 1" … "Week 4" folders.
 async function listShelf(){
- const q=encodeURIComponent("name = 'Desk Snacks' and mimeType = 'application/vnd.google-apps.folder' and trashed = false");
+ const q=encodeURIComponent(`name = 'Desk Snacks' and mimeType = '${FOLDER}' and trashed = false`);
  const folder=(await (await drive(`${FILES}?q=${q}&fields=files(id,name)&pageSize=10`)).json()).files?.[0];
  if(!folder)throw new Error("The Desk Snacks folder isn't shared with this Google account.");
- const inside=encodeURIComponent(`'${folder.id}' in parents and trashed = false`);
- return (await (await drive(`${FILES}?q=${inside}&fields=files(id,name,size)&pageSize=1000`)).json()).files??[];
+ const list=async(id)=>(await (await drive(`${FILES}?q=${encodeURIComponent(`'${id}' in parents and trashed = false`)}&fields=files(id,name,size,mimeType)&pageSize=1000`)).json()).files??[];
+ const inside=await list(folder.id),weeks={};
+ for(const f of inside){
+  const m=f.mimeType===FOLDER&&/^Week ([1-4])$/.exec(f.name);
+  if(m)weeks[m[1]]=await list(f.id);
+ }
+ return {files:inside.filter((f)=>f.mimeType!==FOLDER),weeks};
+}
+let weekFiles=null; // week number -> its videos ({id, name, size, title}), once the shelf has been read
+const esc=(t)=>t.replace(/[&<>"']/g,(c)=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+// Signed in, the reader loaded and the shelf read; returns the reader.
+async function openShelf(){
+ const config=await googleConfig();
+ if(!config)throw new Error("Videos aren’t set up on this site yet.");
+ if(!signedIn()){await loadGsi();await signIn(config.clientId)}
+ const shelf=await (reader??=import("./vendor/shelfvideo-1.0.0/shelfvideo.js"));
+ if(!shelfFiles){
+  const {files,weeks}=await listShelf();
+  shelfFiles=files;
+  onShelf=new Set(files.filter((f)=>shelf.isContainer(f.name)).map((f)=>shelf.titleOf(f.name)));
+  weekFiles=Object.fromEntries(Object.entries(weeks).map(([n,list])=>[n,list.filter((f)=>shelf.isContainer(f.name))
+   .map((f)=>({...f,title:shelf.titleOf(f.name)})).sort((a,b)=>a.title.localeCompare(b.title))]));
+  renderAll();
+  if(route()==="videos")renderVideos();
+ }
+ return shelf;
 }
 const overlay=document.getElementById("overlay"),demoVideo=document.getElementById("demo"),ovMsg=document.getElementById("ov-msg");
-async function playVideo(clip){
- const ex=EXERCISES.find((x)=>x.v===clip),me=++playing;
- document.getElementById("ov-title").textContent=ex.n;
+// Plays a file of the shelf in the overlay; pick(reader) finds it once the shelf is read.
+async function play(title,pick){
+ const me=++playing;
+ document.getElementById("ov-title").textContent=title;
  ovMsg.textContent="Loading…";
  overlay.hidden=false;
  try{
-  const config=await googleConfig();
-  if(!config)throw new Error("Videos aren’t set up on this site yet.");
-  if(!signedIn()){await loadGsi();await signIn(config.clientId)}
-  const shelf=await (reader??=import("./vendor/shelfvideo-1.0.0/shelfvideo.js"));
-  if(!shelfFiles){
-   shelfFiles=await listShelf();
-   onShelf=new Set(shelfFiles.filter((f)=>shelf.isContainer(f.name)).map((f)=>shelf.titleOf(f.name)));
-   renderAll();
-   if(route()==="videos")renderVideos();
-  }
-  const file=shelfFiles.find((f)=>shelf.isContainer(f.name)&&shelf.titleOf(f.name)===clip);
-  if(!file)throw new Error(`No video for ${ex.n} on the shelf yet.`);
+  const shelf=await openShelf();
+  const file=pick(shelf);
   player??=shelf.attach(demoVideo);
   await player.load({name:file.name,size:Number(file.size),
    read:async(start,end)=>(await drive(`${FILES}/${file.id}?alt=media`,{Range:`bytes=${start}-${end-1}`})).arrayBuffer()});
@@ -581,6 +603,14 @@ async function playVideo(clip){
  }catch(e){
   if(me===playing)ovMsg.textContent=e.message;
  }
+}
+function playVideo(clip){
+ const ex=EXERCISES.find((x)=>x.v===clip);
+ play(ex.n,(shelf)=>{
+  const file=shelfFiles.find((f)=>shelf.isContainer(f.name)&&shelf.titleOf(f.name)===clip);
+  if(!file)throw new Error(`No video for ${ex.n} on the shelf yet.`);
+  return file;
+ });
 }
 document.getElementById("close-video").addEventListener("click",async()=>{
  playing++;
@@ -636,12 +666,24 @@ const route=()=>location.hash.slice(1);
 async function renderVideos(){
  const config=await googleConfig();
  if(route()!=="videos")return;
+ const t=todayIso(),b=block(),inBlock=t>=b.start&&t<=addDays(b.start,27),thisWeek=inBlock?String(Math.floor(daysBetween(b.start,t)/7)+1):null;
+ const weekSection=(n)=>{
+  const files=weekFiles[n]??[];
+  return `<section data-testid="week-section-${n}" id="week-section-${n}"><h3 class="vh">${n===thisWeek?"This week · ":""}Week ${n}</h3>`
+   +(files.length?files.map((f,i)=>`<div class="vrow" data-testid="week-video"><span>${esc(f.title)}</span><button type="button" data-week="${n}" data-index="${i}">Play</button></div>`).join("")
+    :"<p>No videos for this week yet.</p>")+`</section>`;
+ };
+ const weeks=!config?"":weekFiles===null
+  ?`<button class="done" type="button" data-testid="load-shelf" data-load-shelf style="max-width:320px">Show this week’s videos</button><p class="ovmsg" data-testid="shelf-message"></p>`
+  :[thisWeek,...["1","2","3","4"].filter((n)=>n!==thisWeek&&weekFiles[n]?.length)].filter(Boolean).map(weekSection).join("");
  const list=Object.values(W).map((w)=>w.halves.map((h)=>`<h3 class="vh">${w.name} · ${h.t.replace(/^[^:]*: /,"")}</h3>`
   +h.ex.map((x)=>`<div class="vrow" data-testid="video-row" data-missing="${missing(x.v)}"><span>${x.n}</span>${missing(x.v)?`<span class="miss">Not on the shelf</span>`:""}<button type="button" data-testid="play-${x.v}" data-play="${x.v}"${missing(x.v)?" disabled":""}>Play</button></div>`).join("")).join("")).join("");
  view.innerHTML=`<section class="band"><div class="wrap view" data-testid="videos"><h2>Videos</h2>
+  ${weeks}
   ${config?list:"<p>Videos aren’t set up on this site yet.</p>"}
   <button class="done alt" type="button" data-testid="back-to-plan" data-back-to-plan style="max-width:220px;margin-top:20px">Back</button>
  </div></section>`;
+ if(focusWeek){document.getElementById(`week-section-${focusWeek}`)?.scrollIntoView();focusWeek=null}
 }
 function show(){
  const r=route();
@@ -655,6 +697,11 @@ plan.addEventListener("click",(e)=>{const v=e.target.closest("[data-view]")?.dat
 view.addEventListener("click",(e)=>{
  const b=e.target.closest("button");if(!b)return;
  if(b.dataset.play){playVideo(b.dataset.play);return}
+ if(b.dataset.week){const f=weekFiles[b.dataset.week][Number(b.dataset.index)];play(f.title,()=>f);return}
+ if(b.dataset.loadShelf!==undefined){
+  openShelf().catch((err)=>{const m=view.querySelector("[data-testid=shelf-message]");if(m)m.textContent=err.message});
+  return;
+ }
  if(b.dataset.backToPlan!==undefined)location.hash="";
  else if(b.dataset.month){const [y,m]=month.split("-").map(Number);month=iso(new Date(y,m-1+Number(b.dataset.month),1)).slice(0,7);renderDashboard()}
  else if(b.dataset.save!==undefined){
