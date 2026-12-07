@@ -5,7 +5,7 @@ import { test, expect, goto, card, slot, next } from '../../support.js';
 const skip = (page) => page.getByTestId('skip-half');
 
 test.describe('Feature: Skipping a half', () => {
-  test.fixme('Scenario: skipping a half moves the card to the next one', async ({ page }) => {
+  test('Scenario: skipping a half moves the card to the next one', async ({ page }) => {
     await test.step('Given nothing is done', async () => {
       await goto(page);
       await expect(card(page)).toHaveAttribute('data-step', 'intro');
@@ -23,7 +23,7 @@ test.describe('Feature: Skipping a half', () => {
     });
   });
 
-  test.fixme('Scenario: a half can only be skipped from its start screen', async ({ page }) => {
+  test('Scenario: a half can only be skipped from its start screen', async ({ page }) => {
     await test.step('Given I started the warm-up', async () => {
       await goto(page);
       await next(page).click();
@@ -34,7 +34,7 @@ test.describe('Feature: Skipping a half', () => {
     });
   });
 
-  test.fixme('Scenario: tapping a skipped circle undoes the skip', async ({ page, seed }) => {
+  test('Scenario: tapping a skipped circle undoes the skip', async ({ page, seed }) => {
     await test.step('Given Week 1 Mon, half 1 was skipped', async () => {
       await seed.skips(['0-0-1']);
       await goto(page);
@@ -50,7 +50,7 @@ test.describe('Feature: Skipping a half', () => {
     });
   });
 
-  test.fixme('Scenario: clearing the tracker also clears skips', async ({ page, seed }) => {
+  test('Scenario: clearing the tracker also clears skips', async ({ page, seed }) => {
     await test.step('Given Week 1 Mon, half 1 was skipped', async () => {
       await seed.skips(['0-0-1']);
       await goto(page);

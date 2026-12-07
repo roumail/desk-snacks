@@ -4,7 +4,7 @@ import { test, expect, goto, card, slot, next } from '../../support.js';
 const WEEK_1 = ['0-0-1', '0-0-2', '0-1-1', '0-1-2', '0-2-1', '0-2-2'];
 
 test.describe('Feature: Up next', () => {
-  test.fixme('Scenario: the card opens on the start screen of the first half not done', async ({ page, seed }) => {
+  test('Scenario: the card opens on the start screen of the first half not done', async ({ page, seed }) => {
     await test.step('Given the first half of Week 1 Mon is done', async () => {
       await seed.ticks(['0-0-1']);
     });
@@ -22,7 +22,7 @@ test.describe('Feature: Up next', () => {
     });
   });
 
-  test.fixme('Scenario: a half in Week 1 can end after one round', async ({ page }) => {
+  test('Scenario: a half in Week 1 can end after one round', async ({ page }) => {
     await test.step('Given nothing is done', async () => {
       await goto(page);
     });
@@ -58,7 +58,7 @@ test.describe('Feature: Up next', () => {
     });
   });
 
-  test.fixme('Scenario: the optional round 2 in Week 1', async ({ page, seed }) => {
+  test('Scenario: the optional round 2 in Week 1', async ({ page, seed }) => {
     await test.step('Given I am resting after round 1 of the first half', async () => {
       await seed.place('0-0-1', 4);
       await goto(page);
@@ -74,7 +74,7 @@ test.describe('Feature: Up next', () => {
     });
   });
 
-  test.fixme('Scenario: in Week 2 both rounds are done, so the rest has no cool-down choice', async ({ page, seed }) => {
+  test('Scenario: in Week 2 both rounds are done, so the rest has no cool-down choice', async ({ page, seed }) => {
     await test.step('Given Week 1 is done', async () => {
       await seed.ticks(WEEK_1);
       await goto(page);
@@ -95,7 +95,7 @@ test.describe('Feature: Up next', () => {
     });
   });
 
-  test.fixme('Scenario: Back from the cool-down returns to the last exercise done', async ({ page, seed }) => {
+  test('Scenario: Back from the cool-down returns to the last exercise done', async ({ page, seed }) => {
     await test.step('Given I cooled down after round 1 in Week 1', async () => {
       await seed.place('0-0-1', 4);
       await goto(page);
@@ -110,7 +110,7 @@ test.describe('Feature: Up next', () => {
     });
   });
 
-  test.fixme('Scenario: my place in a half is kept when the page is opened again', async ({ page }) => {
+  test('Scenario: my place in a half is kept when the page is opened again', async ({ page }) => {
     await test.step('Given I am at the first exercise of a half', async () => {
       await goto(page);
       await next(page).click();
@@ -126,7 +126,7 @@ test.describe('Feature: Up next', () => {
     });
   });
 
-  test.fixme('Scenario: after all 24 halves the card offers to start again', async ({ page, seed }) => {
+  test('Scenario: after all 24 halves the card offers to start again', async ({ page, seed }) => {
     await test.step('Given all 24 halves are done', async () => {
       const all = [0, 1, 2, 3].flatMap((w) => [0, 1, 2].flatMap((d) => [`${w}-${d}-1`, `${w}-${d}-2`]));
       await seed.ticks(all);

@@ -2,7 +2,7 @@
 import { test, expect, goto, card, slot } from '../../support.js';
 
 test.describe('Feature: Tracker', () => {
-  test.fixme('Scenario: the half in progress is the one marked on the tracker', async ({ page, seed }) => {
+  test('Scenario: the half in progress is the one marked on the tracker', async ({ page, seed }) => {
     await test.step('Given the first half of Week 1 Mon is done', async () => {
       await seed.ticks(['0-0-1']);
       await goto(page);
@@ -13,7 +13,7 @@ test.describe('Feature: Tracker', () => {
     });
   });
 
-  test.fixme('Scenario: tapping an empty circle ticks it and the card moves on', async ({ page }) => {
+  test('Scenario: tapping an empty circle ticks it and the card moves on', async ({ page }) => {
     await test.step('Given nothing is done', async () => {
       await goto(page);
     });
@@ -27,7 +27,7 @@ test.describe('Feature: Tracker', () => {
     });
   });
 
-  test.fixme('Scenario: tapping a ticked circle unticks it and the card goes back to it', async ({ page, seed }) => {
+  test('Scenario: tapping a ticked circle unticks it and the card goes back to it', async ({ page, seed }) => {
     await test.step('Given Week 1 Mon is done', async () => {
       await seed.ticks(['0-0-1', '0-0-2']);
       await goto(page);
@@ -41,7 +41,7 @@ test.describe('Feature: Tracker', () => {
     });
   });
 
-  test.fixme('Scenario: clearing the tracker takes a second tap within 3 seconds', async ({ page, seed }) => {
+  test('Scenario: clearing the tracker takes a second tap within 3 seconds', async ({ page, seed }) => {
     await test.step('Given Week 1 Mon is done', async () => {
       await page.clock.install();
       await seed.ticks(['0-0-1', '0-0-2']);
