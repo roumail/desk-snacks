@@ -1,4 +1,5 @@
 import { test as base, expect } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
 
 export { expect };
 
@@ -78,6 +79,52 @@ export const test = base.extend({
       comesBack: () => { offline = false; },
       commits: () => commits.filter((c) => c.message !== 'from another device'),
       requests: () => requests,
+    });
+  },
+  // Google: the site's google.json, Google's sign-in script, and the Drive API
+  // with the Desk Snacks folder. Every file on it holds the clip CI prepared
+  // with the shelfvideo image (ci.yml, job "fixtures").
+  google: async ({ page }, use) => {
+    const clip = await readFile(new URL('fixtures/bodyrow.shelfvideo', import.meta.url));
+    let setUp = true;
+    let signInCloses = false;
+    let signIns = 0;
+    let shelf = ['bodyrow.shelfvideo', 'pike-stand.shelfvideo', 'lunge.shelfvideo', 'hollow-body-crunch.shelfvideo',
+      'incline-push-up.shelfvideo', 'easy-bridge-raise.shelfvideo', 'squat.shelfvideo', 'plank.shelfvideo'];
+    await page.route('**/google.json', (route) => (setUp
+      ? route.fulfill({ json: { clientId: 'test-client.apps.googleusercontent.com' } })
+      : route.fulfill({ status: 404, body: '' })));
+    await page.route('**/__google-sign-in', (route) => {
+      signIns += 1;
+      return route.fulfill({ json: { closed: signInCloses } });
+    });
+    await page.route('https://accounts.google.com/gsi/client', (route) => route.fulfill({
+      contentType: 'text/javascript',
+      body: `window.google = { accounts: { oauth2: { initTokenClient: (c) => ({ requestAccessToken: () => {
+        fetch('/__google-sign-in').then((r) => r.json()).then((o) => (o.closed ? c.error_callback({ type: 'popup_closed' })
+          : c.callback({ access_token: 'drive-token', expires_in: 3600 }))); // hygiene:allow (the fake sign-in's made-up value)
+      } }) } } };`,
+    }));
+    await page.route('https://www.googleapis.com/drive/v3/files**', async (route) => {
+      const req = route.request();
+      const headers = { ...CORS, 'Access-Control-Allow-Headers': 'Authorization, Range', 'Access-Control-Expose-Headers': 'Content-Range' };
+      if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
+      if (req.headers().authorization !== 'Bearer drive-token') return route.fulfill({ status: 401, headers, json: {} });
+      const url = new URL(req.url());
+      if (url.searchParams.get('alt') === 'media') {
+        const [, from, to] = /bytes=(\d+)-(\d+)/.exec(req.headers().range);
+        return route.fulfill({ status: 206, headers, body: clip.subarray(Number(from), Number(to) + 1) });
+      }
+      if ((url.searchParams.get('q') ?? '').includes("name = 'Desk Snacks'")) {
+        return route.fulfill({ headers, json: { files: [{ id: 'desk-snacks-folder', name: 'Desk Snacks' }] } });
+      }
+      return route.fulfill({ headers, json: { files: shelf.map((name, i) => ({ id: `file-${i}`, name, size: String(clip.length) })) } });
+    });
+    await use({
+      notSetUp: () => { setUp = false; },
+      signInWillClose: () => { signInCloses = true; },
+      signIns: () => signIns,
+      shelfHasOnly: (names) => { shelf = names; },
     });
   },
 });

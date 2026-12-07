@@ -1,10 +1,11 @@
 # Training notes: private, never committed
-journal/
+/journal/
 # Demo clips: large and not ours to redistribute
-videos/
+/videos/
 
 node_modules/
 playwright-report/
 test-results/
 .env
 .DS_Store
+e2e/fixtures/
