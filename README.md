@@ -12,10 +12,11 @@ on a laptop and a phone.
 | **Half** | One 10-minute block: warm-up, 1–3 rounds of two exercises, cool-down. Two halves make a day's workout. |
 | **Workout A / B** | The two workouts. Each has a first and a second half. |
 | **Slot** | One half on one day of one week, such as Week 1, Mon, half 1. There are 24. Its key is `<week>-<day>-<half>`, counted from 0, 0 and 1: `0-0-1`. |
-| **Up next card** | The card that walks through the first slot not done, one step at a time. |
+| **Up next card** | The card that walks through the first slot neither done nor skipped, one step at a time. |
 | **Tracker** | The grid of 24 circles, one per slot. A circle fills when its half is finished. |
+| **Skipped** | A half you chose not to do, from its start screen. Its circle shows it, it doesn't count as done, and the card moves on. Tapping the circle undoes it. |
 | **Place** | The step you're at inside the half in progress. It stays on the device. |
-| **Progress branch** | The `progress` branch of this repo. Its `progress.json` lists the slots done, in tracker order: `{"done":["0-0-1"]}`. Each change is one commit, so the branch history is the training log. |
+| **Progress branch** | The `progress` branch of this repo. Its `progress.json` lists the slots done and skipped, each in tracker order: `{"done":["0-0-2"],"skipped":["0-0-1"]}`. Each change is one commit, so the branch history is the training log. |
 | **Token** | A GitHub fine-grained token that lets the page write to this repo. You enter it once on each device. |
 
 ## Why it's built this way

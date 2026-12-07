@@ -17,6 +17,7 @@ export const test = base.extend({
     }, [key, value]);
     await use({
       ticks: (keys) => put('desk-snacks-v1', ticks(keys)),
+      skips: (keys) => put('desk-snacks-skipped', JSON.stringify(keys)),
       place: (slot, step) => put('desk-snacks-pos', JSON.stringify({ k: slot, i: step })),
       token: (token) => put('desk-snacks-token', token),
     });
@@ -25,6 +26,7 @@ export const test = base.extend({
   // The progress branch on GitHub, faked at the network boundary.
   github: async ({ page }, use) => {
     let done = [];
+    let skipped = [];
     let sha = 1;
     let offline = false;
     let tickBeforeNextWrite = null;
@@ -40,27 +42,27 @@ export const test = base.extend({
       }
       if (`${url.origin}${url.pathname}` !== PROGRESS) return route.fulfill({ status: 404, json: { message: 'Not Found' } });
       if (req.method() === 'GET' && url.searchParams.get('ref') === 'progress') {
-        const content = Buffer.from(`${JSON.stringify({ done })}\n`).toString('base64');
+        const content = Buffer.from(`${JSON.stringify({ done, skipped })}\n`).toString('base64');
         return route.fulfill({ json: { sha: String(sha), encoding: 'base64', content } });
       }
       if (req.method() === 'PUT' && req.postDataJSON().branch === 'progress') {
         if (tickBeforeNextWrite) {
           done = [...done, tickBeforeNextWrite];
           sha += 1;
-          commits.push({ message: 'from another device', done });
+          commits.push({ message: 'from another device', done, skipped });
           tickBeforeNextWrite = null;
         }
         const body = req.postDataJSON();
         if (body.sha !== String(sha)) return route.fulfill({ status: 409, json: { message: 'conflict' } });
-        done = JSON.parse(Buffer.from(body.content, 'base64').toString()).done;
+        ({ done, skipped } = JSON.parse(Buffer.from(body.content, 'base64').toString()));
         sha += 1;
-        commits.push({ message: body.message, done });
+        commits.push({ message: body.message, done, skipped });
         return route.fulfill({ json: { content: { sha: String(sha) } } });
       }
       return route.fulfill({ status: 422, json: { message: 'Unexpected request' } });
     });
     await use({
-      has: (keys) => { done = [...keys]; sha += 1; },
+      has: (doneKeys, skippedKeys = []) => { done = [...doneKeys]; skipped = [...skippedKeys]; sha += 1; },
       anotherDeviceTicksBeforeNextWrite: (key) => { tickBeforeNextWrite = key; },
       goesOffline: () => { offline = true; },
       comesBack: () => { offline = false; },

@@ -53,15 +53,17 @@ test.describe('Feature: Progress sync', () => {
   });
 
   test.fixme('Scenario: progress done on another device shows when the page opens', async ({ page, seed, github }) => {
-    await test.step('Given a token is saved, and the branch has Week 1 Mon done', async () => {
+    await test.step('Given a token is saved, and the branch has Week 1 Mon, half 1 skipped and half 2 done', async () => {
       await seed.token(TOKEN);
-      github.has(['0-0-1', '0-0-2']);
+      github.has(['0-0-2'], ['0-0-1']);
     });
     await test.step('When I open the page', async () => {
       await goto(page);
     });
-    await test.step('Then the card is at Week 1 Thu', async () => {
+    await test.step('Then the tracker shows both, and the card is at Week 1 Thu', async () => {
       await expect(status(page)).toHaveAttribute('data-sync', 'synced');
+      await expect(slot(page, '0-0-1')).toHaveAttribute('data-skipped', 'true');
+      await expect(slot(page, '0-0-2')).toHaveAttribute('aria-pressed', 'true');
       await expect(card(page)).toHaveAttribute('data-slot', '0-1-1');
     });
   });
@@ -76,7 +78,7 @@ test.describe('Feature: Progress sync', () => {
     });
     await test.step('Then one commit on the branch records it', async () => {
       await expect(status(page)).toHaveAttribute('data-sync', 'synced');
-      expect(github.commits()).toEqual([{ message: 'Done: Week 1 Mon, half 1', done: ['0-0-1'] }]);
+      expect(github.commits()).toEqual([{ message: 'Done: Week 1 Mon, half 1', done: ['0-0-1'], skipped: [] }]);
     });
   });
 
@@ -91,7 +93,7 @@ test.describe('Feature: Progress sync', () => {
     });
     await test.step('Then a commit removes it', async () => {
       await expect(status(page)).toHaveAttribute('data-sync', 'synced');
-      expect(github.commits()).toEqual([{ message: 'Undone: Week 1 Mon, half 2', done: ['0-0-1'] }]);
+      expect(github.commits()).toEqual([{ message: 'Undone: Week 1 Mon, half 2', done: ['0-0-1'], skipped: [] }]);
     });
   });
 
@@ -107,7 +109,36 @@ test.describe('Feature: Progress sync', () => {
     });
     await test.step('Then a commit empties the list', async () => {
       await expect(status(page)).toHaveAttribute('data-sync', 'synced');
-      expect(github.commits()).toEqual([{ message: 'Clear tracker', done: [] }]);
+      expect(github.commits()).toEqual([{ message: 'Clear tracker', done: [], skipped: [] }]);
+    });
+  });
+
+  test.fixme('Scenario: skipping a half is saved as a commit', async ({ page, seed, github }) => {
+    await test.step('Given a token is saved and nothing is done', async () => {
+      await seed.token(TOKEN);
+      await goto(page);
+    });
+    await test.step('When I skip the first half', async () => {
+      await page.getByTestId('skip-half').click();
+    });
+    await test.step('Then one commit records the skip', async () => {
+      await expect(status(page)).toHaveAttribute('data-sync', 'synced');
+      expect(github.commits()).toEqual([{ message: 'Skipped: Week 1 Mon, half 1', done: [], skipped: ['0-0-1'] }]);
+    });
+  });
+
+  test.fixme('Scenario: undoing a skip is saved as a commit', async ({ page, seed, github }) => {
+    await test.step('Given a token is saved and the branch has Week 1 Mon, half 1 skipped', async () => {
+      await seed.token(TOKEN);
+      github.has([], ['0-0-1']);
+      await goto(page);
+    });
+    await test.step('When I tap its circle', async () => {
+      await slot(page, '0-0-1').click();
+    });
+    await test.step('Then a commit removes the skip', async () => {
+      await expect(status(page)).toHaveAttribute('data-sync', 'synced');
+      expect(github.commits()).toEqual([{ message: 'Unskipped: Week 1 Mon, half 1', done: [], skipped: [] }]);
     });
   });
 
@@ -122,7 +153,7 @@ test.describe('Feature: Progress sync', () => {
     });
     await test.step('Then the branch has both, and so does the tracker', async () => {
       await expect(status(page)).toHaveAttribute('data-sync', 'synced');
-      expect(github.commits()).toEqual([{ message: 'Done: Week 1 Mon, half 1', done: ['0-0-1', '0-0-2'] }]);
+      expect(github.commits()).toEqual([{ message: 'Done: Week 1 Mon, half 1', done: ['0-0-1', '0-0-2'], skipped: [] }]);
       await expect(slot(page, '0-0-2')).toHaveAttribute('aria-pressed', 'true');
       await expect(card(page)).toHaveAttribute('data-slot', '0-1-1');
     });
@@ -139,7 +170,7 @@ test.describe('Feature: Progress sync', () => {
     });
     await test.step('Then the branch and the tracker have both', async () => {
       await expect(status(page)).toHaveAttribute('data-sync', 'synced');
-      expect(github.commits()).toEqual([{ message: 'Done: Week 1 Mon, half 1', done: ['0-0-1', '0-0-2'] }]);
+      expect(github.commits()).toEqual([{ message: 'Done: Week 1 Mon, half 1', done: ['0-0-1', '0-0-2'], skipped: [] }]);
       await expect(card(page)).toHaveAttribute('data-slot', '0-1-1');
     });
   });
@@ -165,7 +196,7 @@ test.describe('Feature: Progress sync', () => {
     });
     await test.step('Then the change is committed', async () => {
       await expect(status(page)).toHaveAttribute('data-sync', 'synced');
-      expect(github.commits()).toEqual([{ message: 'Done: Week 1 Mon, half 1', done: ['0-0-1'] }]);
+      expect(github.commits()).toEqual([{ message: 'Done: Week 1 Mon, half 1', done: ['0-0-1'], skipped: [] }]);
     });
   });
 
@@ -184,7 +215,7 @@ test.describe('Feature: Progress sync', () => {
     });
     await test.step('Then the change is committed', async () => {
       await expect(status(page)).toHaveAttribute('data-sync', 'synced');
-      expect(github.commits()).toEqual([{ message: 'Done: Week 1 Mon, half 1', done: ['0-0-1'] }]);
+      expect(github.commits()).toEqual([{ message: 'Done: Week 1 Mon, half 1', done: ['0-0-1'], skipped: [] }]);
     });
   });
 
@@ -206,7 +237,7 @@ test.describe('Feature: Progress sync', () => {
     });
     await test.step('Then the waiting change is committed', async () => {
       await expect(status(page)).toHaveAttribute('data-sync', 'synced');
-      expect(github.commits()).toEqual([{ message: 'Done: Week 1 Mon, half 1', done: ['0-0-1'] }]);
+      expect(github.commits()).toEqual([{ message: 'Done: Week 1 Mon, half 1', done: ['0-0-1'], skipped: [] }]);
     });
   });
 
