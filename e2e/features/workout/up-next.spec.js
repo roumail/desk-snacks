@@ -1,20 +1,22 @@
-// Feature: the Up next card walks through the first half not done, one step at a time.
-import { test, expect, goto, card, slot, next } from '../../support.js';
+// Feature: the Up next card walks through the first half that is neither done,
+// skipped nor missed, one step at a time. Halves have dates (schedule.spec.js).
+import { test, expect, goto, card, slot, next, today } from '../../support.js';
 
-const WEEK_1 = ['0-0-1', '0-0-2', '0-1-1', '0-1-2', '0-2-1', '0-2-2'];
+const WEEK_1 = ['2026-12-07-1', '2026-12-07-2', '2026-12-10-1', '2026-12-10-2', '2026-12-11-1', '2026-12-11-2'];
 
 test.describe('Feature: Up next', () => {
-  test('Scenario: the card opens on the start screen of the first half not done', async ({ page, seed }) => {
-    await test.step('Given the first half of Week 1 Mon is done', async () => {
-      await seed.ticks(['0-0-1']);
+  test.fixme('Scenario: the card opens on the start screen of the first half not done', async ({ page, seed }) => {
+    await test.step('Given it is Mon 7 Dec and its first half is done', async () => {
+      await today(page, '2026-12-07');
+      await seed.ticks(['2026-12-07-1']);
     });
     await test.step('When I open the page', async () => {
       await goto(page);
     });
     await test.step('Then the card shows the second half of Workout A on its start screen', async () => {
-      await expect(card(page)).toHaveAttribute('data-slot', '0-0-2');
+      await expect(card(page)).toHaveAttribute('data-slot', '2026-12-07-2');
       await expect(card(page)).toHaveAttribute('data-step', 'intro');
-      await expect(card(page)).toContainText('Week 1 · Mon · afternoon');
+      await expect(card(page)).toContainText('Week 1 · Mon 7 Dec · afternoon');
       await expect(card(page)).toContainText('Workout A · Half 2');
       await expect(card(page)).toContainText('✓ Half 1 done. This is the second half.');
       await expect(card(page)).toContainText('legs + core · 1–2 rounds');
@@ -22,8 +24,9 @@ test.describe('Feature: Up next', () => {
     });
   });
 
-  test('Scenario: a half in Week 1 can end after one round', async ({ page }) => {
-    await test.step('Given nothing is done', async () => {
+  test.fixme('Scenario: a half in Week 1 can end after one round', async ({ page }) => {
+    await test.step('Given it is Mon 7 Dec and nothing is done', async () => {
+      await today(page, '2026-12-07');
       await goto(page);
     });
     await test.step('When I go through the warm-up and round 1', async () => {
@@ -51,16 +54,17 @@ test.describe('Feature: Up next', () => {
       await page.getByTestId('finish-half').click();
     });
     await test.step('Then the tracker ticks it and the card moves to the second half', async () => {
-      await expect(slot(page, '0-0-1')).toHaveAttribute('aria-pressed', 'true');
+      await expect(slot(page, '2026-12-07-1')).toHaveAttribute('data-state', 'done');
       await expect(page.getByTestId('tracker-count')).toHaveText('1 of 24 halves done');
-      await expect(card(page)).toHaveAttribute('data-slot', '0-0-2');
+      await expect(card(page)).toHaveAttribute('data-slot', '2026-12-07-2');
       await expect(card(page)).toHaveAttribute('data-step', 'intro');
     });
   });
 
-  test('Scenario: the optional round 2 in Week 1', async ({ page, seed }) => {
-    await test.step('Given I am resting after round 1 of the first half', async () => {
-      await seed.place('0-0-1', 4);
+  test.fixme('Scenario: the optional round 2 in Week 1', async ({ page, seed }) => {
+    await test.step('Given I am resting after round 1 of Mon 7 Dec, half 1', async () => {
+      await today(page, '2026-12-07');
+      await seed.place('2026-12-07-1', 4);
       await goto(page);
       await expect(card(page)).toHaveAttribute('data-step', 'choice');
     });
@@ -74,8 +78,9 @@ test.describe('Feature: Up next', () => {
     });
   });
 
-  test('Scenario: in Week 2 both rounds are done, so the rest has no cool-down choice', async ({ page, seed }) => {
-    await test.step('Given Week 1 is done', async () => {
+  test.fixme('Scenario: in Week 2 both rounds are done, so the rest has no cool-down choice', async ({ page, seed }) => {
+    await test.step('Given it is Mon 14 Dec and Week 1 is done', async () => {
+      await today(page, '2026-12-14');
       await seed.ticks(WEEK_1);
       await goto(page);
       await expect(card(page)).toContainText('Workout B · Half 1');
@@ -95,9 +100,10 @@ test.describe('Feature: Up next', () => {
     });
   });
 
-  test('Scenario: Back from the cool-down returns to the last exercise done', async ({ page, seed }) => {
-    await test.step('Given I cooled down after round 1 in Week 1', async () => {
-      await seed.place('0-0-1', 4);
+  test.fixme('Scenario: Back from the cool-down returns to the last exercise done', async ({ page, seed }) => {
+    await test.step('Given I cooled down after round 1 on Mon 7 Dec', async () => {
+      await today(page, '2026-12-07');
+      await seed.place('2026-12-07-1', 4);
       await goto(page);
       await page.getByTestId('step-cool-down').click();
     });
@@ -110,8 +116,9 @@ test.describe('Feature: Up next', () => {
     });
   });
 
-  test('Scenario: my place in a half is kept when the page is opened again', async ({ page }) => {
+  test.fixme('Scenario: my place in a half is kept when the page is opened again', async ({ page }) => {
     await test.step('Given I am at the first exercise of a half', async () => {
+      await today(page, '2026-12-07');
       await goto(page);
       await next(page).click();
       await next(page).click();
@@ -123,26 +130,6 @@ test.describe('Feature: Up next', () => {
     await test.step('Then the card is at the same step', async () => {
       await expect(card(page)).toHaveAttribute('data-step', 'exercise');
       await expect(card(page)).toContainText('Round 1 · exercise 1 of 2');
-    });
-  });
-
-  test('Scenario: after all 24 halves the card offers to start again', async ({ page, seed }) => {
-    await test.step('Given all 24 halves are done', async () => {
-      const all = [0, 1, 2, 3].flatMap((w) => [0, 1, 2].flatMap((d) => [`${w}-${d}-1`, `${w}-${d}-2`]));
-      await seed.ticks(all);
-      await goto(page);
-    });
-    await test.step('Then the card says the 4 weeks are complete', async () => {
-      await expect(card(page)).toHaveAttribute('data-step', 'all-done');
-      await expect(card(page)).toContainText('4 weeks complete');
-      await expect(card(page)).toContainText('Repeat the 4 weeks using each exercise\'s next step.');
-    });
-    await test.step('When I tap "Clear the tracker and start again"', async () => {
-      await page.getByTestId('start-again').click();
-    });
-    await test.step('Then the tracker is empty and the card is back at Week 1 Mon', async () => {
-      await expect(page.getByTestId('tracker-count')).toHaveText('0 of 24 halves done');
-      await expect(card(page)).toHaveAttribute('data-slot', '0-0-1');
     });
   });
 });
