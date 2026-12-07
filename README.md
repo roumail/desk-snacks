@@ -1,7 +1,7 @@
 # Desk Snacks
 
 A one-page home strength program for work-from-home days: two 10-minute
-halves a day on Mon, Thu and Fri, for 4 weeks. The page says what to do next,
+halves a day on the workout days you choose, in blocks of 4 weeks. The page says what to do next,
 one step at a time, and ticks off each half when it's done. One person uses it,
 on a laptop and a phone.
 
@@ -11,12 +11,16 @@ on a laptop and a phone.
 |---|---|
 | **Half** | One 10-minute block: warm-up, 1–3 rounds of two exercises, cool-down. Two halves make a day's workout. |
 | **Workout A / B** | The two workouts. Each has a first and a second half. |
-| **Slot** | One half on one day of one week, such as Week 1, Mon, half 1. There are 24. Its key is `<week>-<day>-<half>`, counted from 0, 0 and 1: `0-0-1`. |
-| **Up next card** | The card that walks through the first slot neither done nor skipped, one step at a time. |
-| **Tracker** | The grid of 24 circles, one per slot. A circle fills when its half is finished. |
+| **Block** | 4 weeks of the chosen workout days from a start date; its workouts alternate A and B, and its rounds per week are 1–2, 2, 2 and 2–3. The first block is Mon, Thu and Fri from 7 Dec 2026. |
+| **Slot** | One half on one date, such as Mon 7 Dec, half 1. Its key is `<date>-<half>`: `2026-12-07-1`. |
+| **Missed** | A half neither done nor skipped by the end of its day. The card moves on: there's no making it up. |
+| **Up next card** | The card that walks through the first slot of the block neither done, skipped nor missed, one step at a time. |
+| **Tracker** | The current block as a grid: a row per week, a column per workout day, a circle per half. Circles up to today can be tapped to fix a mistake. |
+| **Settings** | The workout days and the start date of the current block. |
+| **Dashboard** | The workouts done, over every block: a streak, a calendar and weekly totals. |
 | **Skipped** | A half you chose not to do, from its start screen. Its circle shows it, it doesn't count as done, and the card moves on. Tapping the circle undoes it. |
 | **Place** | The step you're at inside the half in progress. It stays on the device. |
-| **Progress branch** | The `progress` branch of this repo. Its `progress.json` lists the slots done and skipped, each in tracker order: `{"done":["0-0-2"],"skipped":["0-0-1"]}`. Each change is one commit, so the branch history is the training log. |
+| **Progress branch** | The `progress` branch of this repo. Its `progress.json` lists the slots done and skipped, in date order, and the blocks: `{"done":["2026-12-07-2"],"skipped":["2026-12-07-1"],"blocks":[{"start":"2026-12-07","days":["Mon","Thu","Fri"]}]}`. Each change is one commit, so the branch history is the training log. |
 | **Token** | A GitHub fine-grained token that lets the page write to this repo. You enter it once on each device. |
 
 ## Why it's built this way
