@@ -1,0 +1,264 @@
+<title>Desk Snacks Program</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;800&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday: a daily tool glanced at between meetings; explanations live in README.md
+   IDEA a gym punch card: one hole per half-workout, punched when done
+   PICTURE the "Up next" card: exactly what to do now, with one big Done button
+   COLOUR white ground, near-black ink, tomato #e8472b leads, deep green #1d6b57 supports
+   TYPE Archivo 800 + Inter
+   LAYOUT laptop: Up next left, tracker right; workouts reference below. Phone: Up next, tracker, workouts */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121212);--ink:light-dark(#151515,#f2f2f2);--mute:light-dark(#5b5b5b,#a8a8a8);--line:light-dark(#e4e4e4,#2c2c2c);--hot:light-dark(#e8472b,#ff6a4d);--hot2:light-dark(#fdeae5,#3a1d16);--grn:light-dark(#1d6b57,#5cc8a8);--grn2:light-dark(#e3f2ed,#13302a);--card:light-dark(#f7f7f7,#1b1b1b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;margin:0}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1100px;margin:0 auto}
+h1,h2,h3{font-family:Archivo,Inter,sans-serif;letter-spacing:-.02em;line-height:1.05;margin:0}
+h1{font-size:clamp(30px,4.5vw,42px);font-weight:800}
+h2{font-size:22px;font-weight:800;margin-bottom:10px}
+h3{font-size:20px;font-weight:800}
+p{margin:0 0 10px}
+.sub{color:var(--mute);margin-top:6px}
+.top{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:28px;margin-top:22px;align-items:start}
+.next{border:2px solid var(--ink);border-radius:16px;overflow:hidden}
+.next .nh{background:var(--ink);color:var(--bg);padding:12px 18px}
+.next .nh small{display:block;opacity:.75;font-size:13px}
+.next .nh b{font:800 24px Archivo,sans-serif}
+.next .nb{padding:4px 18px 18px}
+.rule{margin:12px 0 0;padding:10px 12px;border-radius:10px;background:var(--card);font-size:15px}
+button.done{margin-top:14px;width:100%;min-height:50px;border:0;border-radius:10px;background:var(--hot);color:#fff;font:600 17px Inter,sans-serif;cursor:pointer}
+button.done:hover{filter:brightness(1.08)}
+.tag{font-family:Archivo,sans-serif;font-weight:800;font-size:15px;width:26px;height:26px;border-radius:6px;display:inline-grid;place-items:center;flex:none;vertical-align:middle}
+.tag.A{background:var(--hot2);color:var(--hot)}.tag.B{background:var(--grn2);color:var(--grn)}
+.ex{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:10px 0;border-top:1px solid var(--line)}
+.ex b{font-size:17px}
+.ex .dose{font-family:Archivo,sans-serif;font-weight:800;white-space:nowrap;text-align:right}
+.ex .how{grid-column:1/-1;font-size:14px;color:var(--mute)}
+.demo{color:var(--hot);font-weight:600;white-space:nowrap;text-decoration:none}
+.demo:hover{text-decoration:underline}
+.card{border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.grid{display:grid;grid-template-columns:auto repeat(3,minmax(0,1fr))}
+.grid>div{border-bottom:1px solid var(--line);padding:9px 6px;display:flex;align-items:center;gap:6px}
+.grid .hd{font-size:13px;color:var(--mute);font-weight:600;background:var(--card)}
+.wk{font-family:Archivo,sans-serif;font-weight:800;font-size:15px;white-space:nowrap;padding-left:14px!important;flex-direction:column;align-items:flex-start!important;gap:0!important}
+.wk small{font-family:Inter,sans-serif;font-weight:400;color:var(--mute);font-size:13px}
+.day{flex-wrap:wrap}
+.hole{width:40px;height:40px;border-radius:50%;border:2px dashed var(--mute);background:none;cursor:pointer;font:600 14px Inter,sans-serif;color:var(--mute);flex:none}
+.hole:hover{border-color:var(--hot);color:var(--hot)}
+.hole:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.hole.on{border:2px solid var(--hot);background:var(--hot);color:#fff}
+.hole.on.B{border-color:var(--grn);background:var(--grn)}
+.hole.cur{border-style:solid;border-color:var(--ink);color:var(--ink)}
+.prog{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:center;padding:12px 14px;font-size:14px;color:var(--mute)}
+.prog i{flex:1 1 100%;display:block;height:8px;border-radius:4px;background:var(--line);overflow:hidden}
+.prog i s{display:block;height:100%;background:var(--hot);text-decoration:none;transition:width .3s}
+.prog button{background:none;border:1px solid var(--line);color:var(--mute);border-radius:6px;padding:4px 10px;font:inherit;font-size:13px;cursor:pointer}
+.key{font-size:13px;color:var(--mute);margin-top:8px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}
+.wo{border-radius:14px;padding:18px;border:1px solid var(--line)}
+.wo.A{border-top:6px solid var(--hot)}.wo.B{border-top:6px solid var(--grn)}
+.half{margin-top:14px}
+.half h4{margin:0 0 4px;font-size:14px;color:var(--mute);font-weight:600}
+.foot{font-size:13px;color:var(--mute)}
+@media(max-width:820px){.top,.two{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){.prog i s{transition:none}}
+.bar{display:flex;gap:4px;padding:14px 18px 0;align-items:stretch}
+.seg{flex:3;display:flex;flex-direction:column;gap:5px;min-width:0}
+.seg.r{flex:1.2}.seg.wc{flex:2.4}
+.seg i{display:flex;gap:3px;height:14px}
+.seg i b{flex:1;border-radius:4px;background:var(--c2);border:2px solid transparent}
+.seg span{font-size:12px;font-weight:600;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.seg.done i b,.seg i b.done{background:var(--c)}
+.seg.now i b{border-color:var(--c)}
+.seg i b.now{background:var(--c);opacity:.55}
+.seg.now span{color:var(--ink)}
+.seg.opt i b{background:none;border:2px dashed var(--line)}
+.seg.skip{opacity:.35}
+.seg.w{--c:var(--warm);--c2:var(--warm2)}.seg.cd{--c:var(--cool);--c2:var(--cool2)}.seg.r{--c:var(--mute);--c2:var(--line)}
+.seg.A{--c:var(--hot);--c2:var(--hot2)}.seg.B{--c:var(--grn);--c2:var(--grn2)}
+.pane{padding:18px}
+.lbl{font-size:14px;font-weight:600;letter-spacing:.02em;text-transform:uppercase}
+.lbl.w{color:var(--warm)}.lbl.cd{color:var(--cool)}.pane.cd button.done{background:var(--cool)}.lbl.A{color:var(--hot)}.lbl.B{color:var(--grn)}
+.big{font:800 clamp(28px,4vw,36px)/1.05 Archivo,Inter,sans-serif;letter-spacing:-.02em;margin:6px 0 4px}
+.dosebig{font:800 22px Archivo,sans-serif;margin:0 0 10px}
+.cue{font-size:17px;margin:0 0 4px}
+.wl{list-style:none;padding:0;margin:8px 0 6px;font-size:18px}
+.wl li{padding:6px 0;border-top:1px solid var(--line)}
+.then{font-size:14px;color:var(--mute);margin-top:14px}
+.pane.w button.done{background:var(--warm)}
+.pane.B button.done{background:var(--grn)}
+.row2{display:flex;gap:10px}.row2 button{flex:1}
+button.done.alt{background:none!important;border:2px solid var(--ink);color:var(--ink)}
+.back{background:none;border:0;color:var(--mute);font:inherit;font-size:14px;cursor:pointer;padding:10px 0 0;text-decoration:underline}
+.ex .nx{grid-column:1/-1;font-size:13px;color:var(--mute)}
+:root{--warm:light-dark(#a8620d,#f0b453);--warm2:light-dark(#fbf0df,#33260f);--cool:light-dark(#2f5fa8,#7fa8ea);--cool2:light-dark(#e6eefa,#17233a)}
+@media(max-width:480px){.bar{padding:12px 12px 0}.seg span{font-size:11px}}
+.nh .id{display:flex;align-items:center;gap:8px;margin-top:2px}
+.nh .id .tag{width:30px;height:30px;font-size:17px}
+.nh .hc{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;border:2px solid var(--bg);font:600 15px Inter,sans-serif}
+.intro ul{list-style:none;padding:0;margin:10px 0}
+.intro li{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:17px}
+.intro li span{font:800 16px Archivo,sans-serif;white-space:nowrap}
+.ok{color:var(--grn);font-weight:600;margin:0 0 6px}
+.grid .dim{opacity:.3}
+.grid .cw{background:var(--card)}
+.hole.cur{border:3px solid var(--hot);color:var(--hot);box-shadow:0 0 0 4px var(--hot2)}
+.hole.cur.B{border-color:var(--grn);color:var(--grn);box-shadow:0 0 0 4px var(--grn2)}
+.hole.cur.go{background:linear-gradient(to top,var(--hot2) 50%,transparent 50%)}
+.hole.cur.go.B{background:linear-gradient(to top,var(--grn2) 50%,transparent 50%)}
+.prg summary{cursor:pointer;color:var(--mute);font-weight:600;font-size:15px}
+</style>
+
+<section class="band"><div class="wrap">
+  <h1>Desk Snacks</h1>
+  <p class="sub">Mon · Thu · Fri. One half in the morning, one in the afternoon.</p>
+  <p class="sub" style="margin-top:4px;font-size:14px"><b>Kit:</b> 5 kg + 10 kg dumbbells (as they are) · chair · mat</p>
+  <div class="top">
+    <div class="next" id="next" aria-live="polite"></div>
+    <div>
+      <h2>Tracker</h2>
+      <div class="card"><div class="grid" id="grid"></div><div class="prog" id="prog"></div></div>
+      <p class="key">Fills in by itself when you finish a half. Tap a circle only to fix a mistake.</p>
+    </div>
+  </div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <details class="prg"><summary>Progression</summary>
+  <p class="sub" style="margin:10px 0 14px">+1–2 reps or +5 s each session. Easy for a whole week? Move to its next step.</p>
+  <div class="two" id="workouts"></div></details>
+  <p class="foot" style="margin-top:18px" id="foot"></p>
+</div></section>
+
+<script>
+{
+const LOCAL=location.protocol==="file:";
+const E=(n,d,c,x,v)=>({n,d,c,x,v});
+const W={
+ A:{name:"Workout A",halves:[
+  {t:"First half: upper back + shoulders",ex:[
+   E("Dumbbell row, 5 kg","8–10 each arm","Hand and knee on a chair. Pull to your hip.","12–15 reps → 1 s pause at top → 3 s lowering → 10 kg","bodyrow"),
+   E("Downward dog","hold 10–20 s","Knees bent, heels up, hips high. Push the floor away.","Straighter legs → feet on a step","pike-stand")]},
+  {t:"Second half: legs + core",ex:[
+   E("Half lunge","5–8 each leg","Hold the chair. Short step back, bend halfway.","Deeper → no chair → 5 kg at chest","lunge"),
+   E("Back press + small curl","8–10","Knees bent, lower back pressed down, lift shoulders a little.","Bring knees in too","hollow-body-crunch")]}]},
+ B:{name:"Workout B",halves:[
+  {t:"First half: push + glutes",ex:[
+   E("Wall push-up","8–10","Hands on the wall, body straight.","Hands on the desk edge","incline-push-up"),
+   E("Glute bridge","8–10","On your back, knees bent. Lift hips, squeeze.","2 s pause at top → 5 kg on hips","easy-bridge-raise")]},
+  {t:"Second half: legs + core",ex:[
+   E("Sit to stand","8–10","Sit to a chair, stand tall. Hands if needed.","No hands → stop above seat → 5 kg at chest","squat"),
+   E("Plank","hold 10–20 s","Forearms. Knees down if your back sags.","+5 s","plank")]}]}
+};
+const DAYS=["Mon","Thu","Fri"];
+const WEEKS=[
+ {n:"Week 1",d:"from 7 Dec",r:[1,2],plan:["A","B","A"]},
+ {n:"Week 2",d:"from 14 Dec",r:[2,2],plan:["B","A","B"]},
+ {n:"Week 3",d:"from 21 Dec",r:[2,2],plan:["A","B","A"]},
+ {n:"Week 4",d:"from 28 Dec",r:[2,3],plan:["B","A","B"]}
+];
+const WARM=["20 arm circles each way","10 slow squats to a chair","10 cat-cows"];
+const COOL=["Child's pose, 30 s","Hamstring stretch, knees soft, 30 s each leg","5 slow breaths"];
+const SLOTS=[];
+WEEKS.forEach((w,wi)=>w.plan.forEach((p,di)=>[0,1].forEach(h=>SLOTS.push({k:`${wi}-${di}-${h+1}`,wi,di,h,p}))));
+const KEY="desk-snacks-v1",PKEY="desk-snacks-pos";
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k)||"null")||d}catch(e){return d}};
+let done=load(KEY,{}),pos=load(PKEY,{});
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(done));localStorage.setItem(PKEY,JSON.stringify(pos))}catch(e){}};
+const demo=x=>LOCAL?` <a class="demo" href="videos/${x.v}.mp4" target="_blank">Demo ▸</a>`:"";
+const exHTML=x=>`<div class="ex"><b>${x.n}</b><span class="dose">${x.d}</span><span class="how">${x.c}${demo(x)}</span><span class="nx">Next: ${x.x}</span></div>`;
+
+function steps(s){
+ const [mn,mx]=WEEKS[s.wi].r,ex=W[s.p].halves[s.h].ex,out=[{t:"intro"},{t:"warm"}];
+ for(let r=1;r<=mx;r++){ex.forEach((e,i)=>out.push({t:"ex",r,i,e}));if(r<mx)out.push({t:r>=mn?"choice":"rest",r})}
+ out.push({t:"cool"});
+ return out;
+}
+function finish(s){done[s.k]=true;pos={};save();renderAll()}
+function renderNext(){
+ const el=document.getElementById("next");
+ const s=SLOTS.find(s=>!done[s.k]);
+ if(!s){el.innerHTML=`<div class="nh"><small>All done</small><b>4 weeks complete</b></div><div class="pane"><p>Repeat the 4 weeks using each exercise's next step.</p><button class="done" type="button" id="restart">Clear the tracker and start again</button></div>`;
+  document.getElementById("restart").onclick=()=>{done={};pos={};save();renderAll()};return}
+ const w=WEEKS[s.wi],[mn,mx]=w.r,st=steps(s),n=W[s.p].halves[s.h].ex.length;
+ const i=pos.k===s.k?Math.min(pos.i,st.length-1):0,cur=st[i];
+ const go=j=>{pos={k:s.k,i:j};save();renderAll()};
+ const coolAt=st.length-1;
+ // interval strip: one column per part
+ const state=j=>j<i?"done":j===i?"now":"";
+ const skipped=r=>cur.t==="cool"&&!st.some((x,j)=>j<i&&x.t==="ex"&&x.r===r);
+ let bar=`<div class="seg w ${state(1)}"><i><b></b></i><span>Warm-up</span></div>`;
+ for(let r=1;r<=mx;r++){
+  const idx=st.map((x,j)=>x.t==="ex"&&x.r===r?j:-1).filter(j=>j>=0);
+  const segSt=idx.every(j=>j<i)?"done":idx.includes(i)?"now":"";
+  bar+=`<div class="seg ${s.p} ${segSt}${r>mn?" opt":""}${r>mn&&skipped(r)?" skip":""}"><i>${idx.map(j=>`<b class="${j<i?"done":j===i?"now":""}"></b>`).join("")}</i><span>Round ${r}${r>mn?" (opt.)":""}</span></div>`;
+  if(r<mx){const j=st.findIndex(x=>(x.t==="rest"||x.t==="choice")&&x.r===r);bar+=`<div class="seg r ${state(j)}${r>=mn&&skipped(r+1)?" skip":""}"><i><b></b></i><span>Rest</span></div>`}
+ }
+ bar+=`<div class="seg cd ${state(coolAt)}"><i><b></b></i><span>Cool-down</span></div>`;
+ const nx=st[i+1],nxName=!nx?"":nx.t==="ex"?nx.e.n:nx.t==="cool"?"Cool-down":nx.t==="warm"?"Warm-up":"Rest";
+ let pane;
+ if(cur.t==="intro"){
+  const hf=W[s.p].halves[s.h],prev=SLOTS[SLOTS.indexOf(s)-1];
+  const justDone=prev&&done[prev.k]&&prev.wi===s.wi&&prev.di===s.di;
+  pane=`<div class="pane intro ${s.p}">${justDone?`<p class="ok">✓ Half 1 done. This is the second half.</p>`:""}<div class="lbl ${s.p}">${hf.t.replace(/^[^:]*: /,"")} · ${mn===mx?mx:mn+"–"+mx} rounds</div><ul>${hf.ex.map(e=>`<li>${e.n}<span>${e.d}</span></li>`).join("")}</ul>
+  <button class="done" type="button" data-go="${i+1}">Start warm-up</button>`;
+ }else if(cur.t==="warm"){
+  pane=`<div class="pane w"><div class="lbl w">Warm-up · 3–5 min</div><ul class="wl">${WARM.map(x=>`<li>${x}</li>`).join("")}</ul><p class="cue">Still stiff? Go through it again.</p>
+  <button class="done" type="button" data-go="${i+1}">Start round 1</button>`;
+ }else if(cur.t==="ex"){
+  pane=`<div class="pane ${s.p}"><div class="lbl ${s.p}">Round ${cur.r} · exercise ${cur.i+1} of ${n}</div><p class="big">${cur.e.n}</p><p class="dosebig">${cur.e.d}</p><p class="cue">${cur.e.c}${demo(cur.e)}</p>
+  <button class="done" type="button" data-go="${i+1}">Next: ${nxName}</button>`;
+ }else if(cur.t==="cool"){
+  pane=`<div class="pane cd"><div class="lbl cd">Cool-down · 2 min</div><ul class="wl">${COOL.map(x=>`<li>${x}</li>`).join("")}</ul>
+  <button class="done" type="button" data-fin>Done, finish this half</button>`;
+ }else{
+  const first=W[s.p].halves[s.h].ex[0].n;
+  pane=`<div class="pane r"><div class="lbl">Round ${cur.r} done</div><p class="big">Rest 30–60 s</p><p class="cue">Then round ${cur.r+1}: ${first}.</p>`+
+  (cur.t==="choice"?`<div class="row2"><button class="done" type="button" data-go="${i+1}">Start round ${cur.r+1}</button><button class="done alt" type="button" data-go="${coolAt}">Cool down</button></div>`:`<button class="done" type="button" data-go="${i+1}">Start round ${cur.r+1}</button>`);
+ }
+ if(i>0)pane+=`<button class="back" type="button" data-go="${cur.t==="cool"?st.findLastIndex((x,j)=>j<i&&x.t==="ex")+0:i-1}">← Back</button>`;
+ pane+=`</div>`;
+ el.innerHTML=`<div class="nh"><small>${w.n} · ${DAYS[s.di]} · ${s.h?"afternoon":"morning"}</small><div class="id"><span class="tag ${s.p}">${s.p}</span><b>${W[s.p].name} · Half ${s.h+1}</b><span class="hc">${s.h+1}</span></div></div><div class="bar">${bar}</div>${pane}`;
+ el.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>go(+b.dataset.go));
+ el.querySelectorAll("[data-fin]").forEach(b=>b.onclick=()=>finish(s));
+}
+const grid=document.getElementById("grid");
+function renderGrid(){
+ const cs=SLOTS.find(s=>!done[s.k])||{},cur=cs.k,going=pos.k===cur&&pos.i>0;
+ let h='<div class="hd" style="padding-left:14px"></div>'+DAYS.map(d=>`<div class="hd">${d}</div>`).join("");
+ WEEKS.forEach((w,wi)=>{
+  const cw=wi===cs.wi?" cw":"";
+  h+=`<div class="wk${cw}${cw?"":" dim"}">${w.n}<small>${w.d}</small></div>`;
+  w.plan.forEach((p,di)=>{
+   const today=wi===cs.wi&&di===cs.di;
+   h+=`<div class="day${cw}"><span class="tag ${p}${today?"":" dim"}" title="${W[p].name}">${p}</span>`+[1,2].map(n=>{
+    const k=`${wi}-${di}-${n}`,on=!!done[k];
+    return `<button type="button" class="hole ${p}${on?" on":""}${k===cur?" cur"+(going?" go":""):""}${!on&&k!==cur?" dim":""}" data-k="${k}" aria-pressed="${on}" aria-label="${w.n} ${DAYS[di]} workout ${p} ${n===1?"first":"second"} half">${n}</button>`
+   }).join("")+`</div>`;
+  });
+ });
+ grid.innerHTML=h;
+ const n=SLOTS.filter(s=>done[s.k]).length;
+ document.getElementById("prog").innerHTML=`<span>${n} of 24 halves done</span><button type="button" id="reset">Clear tracker</button><i><s style="width:${n/24*100}%"></s></i>`;
+ document.getElementById("reset").onclick=function(){
+  if(this.dataset.armed){done={};pos={};save();renderAll()}
+  else{this.dataset.armed="1";this.textContent="Tap again to clear everything";setTimeout(()=>{if(this.isConnected){this.textContent="Clear tracker";delete this.dataset.armed}},3000)}
+ };
+}
+grid.addEventListener("click",e=>{
+ const b=e.target.closest(".hole");if(!b)return;
+ const k=b.dataset.k;done[k]=!done[k];save();renderAll();
+ const nb=grid.querySelector(`[data-k="${k}"]`);if(nb)nb.focus();
+});
+function renderAll(){renderNext();renderGrid()}
+document.getElementById("workouts").innerHTML=["A","B"].map(k=>{
+ const w=W[k];
+ return `<div class="wo ${k}"><h3><span class="tag ${k}" style="margin-right:8px">${k}</span>${w.name}</h3>`+
+ w.halves.map(s=>`<div class="half"><h4>${s.t}</h4>`+s.ex.map(exHTML).join("")+`</div>`).join("")+`</div>`;
+}).join("");
+document.getElementById("foot").textContent=LOCAL?"Ticks and your place are saved in this browser only.":"Demo links work when you open the copy in the Desk Snacks folder. Ticks are saved in this browser only.";
+renderAll();
+}
+</script>
