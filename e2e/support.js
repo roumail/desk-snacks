@@ -27,6 +27,7 @@ export const test = base.extend({
       ticks: (keys) => put('desk-snacks-v1', ticks(keys)),
       skips: (keys) => put('desk-snacks-skipped', JSON.stringify(keys)),
       blocks: (blocks) => put('desk-snacks-blocks', JSON.stringify(blocks)),
+      madeUp: (halves) => put('desk-snacks-madeup', JSON.stringify(halves)),
       place: (slot, step) => put('desk-snacks-pos', JSON.stringify({ k: slot, i: step })),
       token: (token) => put('desk-snacks-token', token),
     });
