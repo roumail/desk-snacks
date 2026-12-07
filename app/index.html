@@ -124,6 +124,7 @@ button.done.alt{background:none!important;border:2px solid var(--ink);color:var(
 .links{display:flex;gap:8px}
 .links button,.view .alt2{background:var(--card);border:1px solid var(--line);color:var(--ink);border-radius:8px;min-height:44px;padding:8px 14px;font:600 15px Inter,sans-serif;cursor:pointer}
 .view h2{font-size:28px;margin-bottom:16px}
+.vh{font-size:16px;margin:18px 0 4px;color:var(--mute);font-family:Inter,sans-serif;font-weight:600}
 .view fieldset{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:0 0 16px;display:flex;flex-wrap:wrap;gap:4px 14px}
 .view legend{font-weight:600;padding:0 6px}
 .chk{display:inline-flex;align-items:center;gap:6px;min-height:44px;font-size:17px}
@@ -150,11 +151,23 @@ button.done.alt{background:none!important;border:2px solid var(--ink);color:var(
 .wrow i{grid-column:1/-1;height:8px;border-radius:4px;background:var(--line);overflow:hidden}
 .wrow i s{display:block;height:100%;background:var(--hot);text-decoration:none}
 .wrow b{white-space:nowrap}
+.vrow{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;border-top:1px solid var(--line);font-size:17px}
+.vrow button,.watch{background:none;border:2px solid var(--ink);color:var(--ink);border-radius:8px;min-height:44px;padding:6px 14px;font:600 15px Inter,sans-serif;cursor:pointer;flex:none}
+.watch{margin-top:10px}
+.overlay{position:fixed;inset:0;background:rgb(0 0 0/.72);display:grid;place-items:center;padding:16px;z-index:10}
+.overlay[hidden]{display:none}
+.ovbox{background:var(--bg);border-radius:14px;padding:14px;width:min(760px,100%);max-height:100%;overflow:auto}
+.ovhead{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px}
+.ovhead b{font:800 20px Archivo,sans-serif}
+.ovhead button{background:none;border:1px solid var(--line);color:var(--ink);border-radius:8px;min-height:44px;padding:6px 14px;font:600 15px Inter,sans-serif;cursor:pointer}
+#demo{width:100%;border-radius:8px;background:#000;aspect-ratio:16/9}
+.ovmsg{margin:10px 0 0;font-weight:600}
+.ovmsg:empty{display:none}
 </style>
 
 <div id="plan">
 <section class="band"><div class="wrap">
-  <div class="head"><h1>Desk Snacks</h1><nav class="links"><button type="button" data-testid="open-dashboard" data-view="dashboard">Dashboard</button><button type="button" data-testid="open-settings" data-view="settings">Settings</button></nav></div>
+  <div class="head"><h1>Desk Snacks</h1><nav class="links"><button type="button" data-testid="open-videos" data-view="videos">Videos</button><button type="button" data-testid="open-dashboard" data-view="dashboard">Dashboard</button><button type="button" data-testid="open-settings" data-view="settings">Settings</button></nav></div>
   <p class="sub" id="days-line"></p>
   <p class="sub" style="margin-top:4px;font-size:14px">5 kg + 10 kg dumbbells · chair · mat</p>
   <div class="sync" id="sync" data-testid="sync-status"></div>
@@ -175,10 +188,16 @@ button.done.alt{background:none!important;border:2px solid var(--ink);color:var(
 </div></section>
 </div>
 <div id="view"></div>
+<div class="overlay" id="overlay" data-testid="video-overlay" role="dialog" aria-modal="true" aria-labelledby="ov-title" hidden>
+  <div class="ovbox">
+    <div class="ovhead"><b id="ov-title"></b><button type="button" data-testid="close-video" id="close-video">Close</button></div>
+    <video id="demo" data-testid="demo-video" playsinline controls></video>
+    <p class="ovmsg" id="ov-msg" data-testid="video-message"></p>
+  </div>
+</div>
 
 <script>
 {
-const LOCAL=location.protocol==="file:";
 const E=(n,d,c,x,v)=>({n,d,c,x,v});
 const W={
  A:{name:"Workout A",halves:[
@@ -358,8 +377,7 @@ syncEl.addEventListener("click",(e)=>{
 });
 
 // ---------- the Up next card ----------
-const demo=(x)=>LOCAL?` <a class="demo" href="videos/${x.v}.mp4" target="_blank">Demo ▸</a>`:"";
-const exHTML=(x)=>`<div class="ex"><b>${x.n}</b><span class="dose">${x.d}</span><span class="how">${x.c}${demo(x)}</span><span class="nx">Next: ${x.x}</span></div>`;
+const exHTML=(x)=>`<div class="ex"><b>${x.n}</b><span class="dose">${x.d}</span><span class="how">${x.c}</span><span class="nx">Next: ${x.x}</span></div>`;
 function steps(s){
  const [mn,mx]=WEEKS[s.wi].r,ex=W[s.p].halves[s.h].ex,out=[{t:"intro"},{t:"warm"}];
  for(let r=1;r<=mx;r++){ex.forEach((e,i)=>out.push({t:"ex",r,i,e}));if(r<mx)out.push({t:r>=mn?"choice":"rest",r})}
@@ -401,8 +419,8 @@ function renderNext(){
   pane=`<div class="pane w"><div class="lbl w">Warm-up · 3–5 min</div><ul class="wl">${WARM.map((x)=>`<li>${x}</li>`).join("")}</ul><p class="cue">Still stiff? Repeat it.</p>
   ${go(i+1,"Start round 1")}`;
  }else if(cur.t==="ex"){
-  pane=`<div class="pane ${s.p}"><div class="lbl ${s.p}">Round ${cur.r} · exercise ${cur.i+1} of ${n}</div><p class="big">${cur.e.n}</p><p class="dosebig">${cur.e.d}</p><p class="cue">${cur.e.c}${demo(cur.e)}</p>
-  ${go(i+1,`Next: ${nxName}`)}`;
+  pane=`<div class="pane ${s.p}"><div class="lbl ${s.p}">Round ${cur.r} · exercise ${cur.i+1} of ${n}</div><p class="big">${cur.e.n}</p><p class="dosebig">${cur.e.d}</p><p class="cue">${cur.e.c}</p>
+  ${go(i+1,`Next: ${nxName}`)}<button class="watch" type="button" data-testid="watch-demo" data-watch="${cur.e.v}">Watch demo</button>`;
  }else if(cur.t==="cool"){
   pane=`<div class="pane cd"><div class="lbl cd">Cool-down · 2 min</div><ul class="wl">${COOL.map((x)=>`<li>${x}</li>`).join("")}</ul>
   <button class="done" type="button" data-testid="finish-half" data-fin>Done, finish this half</button>`;
@@ -418,6 +436,7 @@ function renderNext(){
 el.addEventListener("click",(e)=>{
  const b=e.target.closest("button");if(!b)return;
  const s=current();
+ if(b.dataset.watch){playVideo(b.dataset.watch);return}
  if(b.dataset.newblock!==undefined){pos={};change({op:"block",start:todayIso(),days:block().days});return}
  if(b.dataset.go!==undefined){pos={k:s.k,i:+b.dataset.go,...(b.dataset.back===undefined?{}:{b:+b.dataset.back})};save();renderAll()}
  else if(b.dataset.fin!==undefined){pos={};change({op:"done",k:s.k})}
@@ -455,7 +474,89 @@ grid.addEventListener("click",(e)=>{
  grid.querySelector(`[data-k="${k}"]`)?.focus();
 });
 
-// ---------- settings and dashboard ----------
+// ---------- exercise videos, from the Desk Snacks folder in Google Drive ----------
+const EXERCISES=Object.values(W).flatMap((w)=>w.halves.flatMap((h)=>h.ex));
+const GOOGLE_KEPT="desk-snacks-google",FILES="https://www.googleapis.com/drive/v3/files";
+let googleSetUp=null,gsi=null,reader=null,player=null,shelfFiles=null,playing=0;
+let gToken=null;try{gToken=JSON.parse(sessionStorage.getItem(GOOGLE_KEPT))}catch(e){}
+async function googleConfig(){
+ if(googleSetUp===null){
+  try{const res=await fetch("google.json",{cache:"no-cache"});googleSetUp=res.ok?await res.json():false}catch(e){googleSetUp=false}
+  if(googleSetUp&&typeof googleSetUp.clientId!=="string")googleSetUp=false;
+ }
+ return googleSetUp;
+}
+const loadGsi=()=>gsi??=new Promise((resolve,reject)=>{
+ const script=document.createElement("script");
+ script.src="https://accounts.google.com/gsi/client";
+ script.onload=resolve;
+ script.onerror=()=>{gsi=null;reject(new Error("Google can't be reached."))};
+ document.head.append(script);
+});
+const signedIn=()=>Boolean(gToken)&&Date.now()<gToken.expiresAt;
+function signIn(clientId){
+ return new Promise((resolve,reject)=>{
+  const closed=()=>reject(new Error("The Google sign-in was closed."));
+  google.accounts.oauth2.initTokenClient({client_id:clientId,scope:"https://www.googleapis.com/auth/drive.readonly",prompt:"",
+   callback:(r)=>{
+    if(!r.access_token)return closed();
+    gToken={value:r.access_token,expiresAt:Date.now()+(r.expires_in-60)*1000};
+    try{sessionStorage.setItem(GOOGLE_KEPT,JSON.stringify(gToken))}catch(e){}
+    resolve();
+   },
+   error_callback:closed}).requestAccessToken();
+ });
+}
+async function drive(url,headers={}){
+ let res;
+ try{res=await fetch(url,{headers:{Authorization:`Bearer ${gToken.value}`,...headers}})}catch(e){throw new Error("Google Drive can't be reached.")}
+ if(res.status===401){
+  gToken=null;shelfFiles=null;
+  try{sessionStorage.removeItem(GOOGLE_KEPT)}catch(e){}
+  throw new Error("The Google sign-in ran out: tap Play again.");
+ }
+ if(!res.ok)throw new Error("Google Drive can't be reached.");
+ return res;
+}
+async function listShelf(){
+ const q=encodeURIComponent("name = 'Desk Snacks' and mimeType = 'application/vnd.google-apps.folder' and trashed = false");
+ const folder=(await (await drive(`${FILES}?q=${q}&fields=files(id,name)&pageSize=10`)).json()).files?.[0];
+ if(!folder)throw new Error("The Desk Snacks folder isn't shared with this Google account.");
+ const inside=encodeURIComponent(`'${folder.id}' in parents and trashed = false`);
+ return (await (await drive(`${FILES}?q=${inside}&fields=files(id,name,size)&pageSize=1000`)).json()).files??[];
+}
+const overlay=document.getElementById("overlay"),demoVideo=document.getElementById("demo"),ovMsg=document.getElementById("ov-msg");
+async function playVideo(clip){
+ const ex=EXERCISES.find((x)=>x.v===clip),me=++playing;
+ document.getElementById("ov-title").textContent=ex.n;
+ ovMsg.textContent="Loading…";
+ overlay.hidden=false;
+ try{
+  const config=await googleConfig();
+  if(!config)throw new Error("Videos aren’t set up on this site yet.");
+  if(!signedIn()){await loadGsi();await signIn(config.clientId)}
+  const shelf=await (reader??=import("./vendor/shelfvideo-1.0.0/shelfvideo.js"));
+  shelfFiles??=await listShelf();
+  const file=shelfFiles.find((f)=>shelf.isContainer(f.name)&&shelf.titleOf(f.name)===clip);
+  if(!file)throw new Error(`No video for ${ex.n} on the shelf yet.`);
+  player??=shelf.attach(demoVideo);
+  await player.load({name:file.name,size:Number(file.size),
+   read:async(start,end)=>(await drive(`${FILES}/${file.id}?alt=media`,{Range:`bytes=${start}-${end-1}`})).arrayBuffer()});
+  if(me!==playing)return;
+  ovMsg.textContent="";
+  await demoVideo.play().catch(()=>{});
+ }catch(e){
+  if(me===playing)ovMsg.textContent=e.message;
+ }
+}
+document.getElementById("close-video").addEventListener("click",async()=>{
+ playing++;
+ overlay.hidden=true;
+ demoVideo.pause();
+ await player?.unload();
+});
+
+// ---------- settings, dashboard and videos ----------
 const plan=document.getElementById("plan"),view=document.getElementById("view");
 let month=null;
 function renderSettings(){
@@ -499,16 +600,28 @@ function renderDashboard(){
  </div></section>`;
 }
 const route=()=>location.hash.slice(1);
+async function renderVideos(){
+ const config=await googleConfig();
+ if(route()!=="videos")return;
+ const list=Object.values(W).map((w)=>w.halves.map((h)=>`<h3 class="vh">${w.name} · ${h.t.replace(/^[^:]*: /,"")}</h3>`
+  +h.ex.map((x)=>`<div class="vrow" data-testid="video-row"><span>${x.n}</span><button type="button" data-testid="play-${x.v}" data-play="${x.v}">Play</button></div>`).join("")).join("")).join("");
+ view.innerHTML=`<section class="band"><div class="wrap view" data-testid="videos"><h2>Videos</h2>
+  ${config?list:"<p>Videos aren’t set up on this site yet.</p>"}
+  <button class="done alt" type="button" data-testid="back-to-plan" data-back-to-plan style="max-width:220px;margin-top:20px">Back</button>
+ </div></section>`;
+}
 function show(){
  const r=route();
- plan.hidden=r==="settings"||r==="dashboard";
+ plan.hidden=["settings","dashboard","videos"].includes(r);
  if(r==="settings")renderSettings();
  else if(r==="dashboard")renderDashboard();
+ else if(r==="videos")renderVideos();
  else view.innerHTML="";
 }
 plan.addEventListener("click",(e)=>{const v=e.target.closest("[data-view]")?.dataset.view;if(v){month=null;location.hash=v}});
 view.addEventListener("click",(e)=>{
  const b=e.target.closest("button");if(!b)return;
+ if(b.dataset.play){playVideo(b.dataset.play);return}
  if(b.dataset.backToPlan!==undefined)location.hash="";
  else if(b.dataset.month){const [y,m]=month.split("-").map(Number);month=iso(new Date(y,m-1+Number(b.dataset.month),1)).slice(0,7);renderDashboard()}
  else if(b.dataset.save!==undefined){
@@ -535,5 +648,7 @@ document.getElementById("workouts").innerHTML=["A","B"].map((k)=>{
 renderAll();
 show();
 flush();
+// Ready before the first Play, so Google's sign-in opens within the tap.
+googleConfig().then((c)=>c&&loadGsi()).catch(()=>{});
 }
 </script>

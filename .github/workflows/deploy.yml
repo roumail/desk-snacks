@@ -64,10 +64,15 @@ jobs:
         env:
           SHA: ${{ steps.target.outputs.sha }}
           TAG: ${{ github.event.release.tag_name || inputs.tag }}
+          GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
         run: |
           mkdir _site
           cp -R app/. _site/
           printf '{"version":"%s","commit":"%s"}\n' "$TAG" "$SHA" > _site/version.json
+          # Exercise videos need the Google client ID; without it the Videos view says so.
+          if [ -n "$GOOGLE_CLIENT_ID" ]; then
+            jq -n --arg clientId "$GOOGLE_CLIENT_ID" '{clientId: $clientId}' > _site/google.json
+          fi
 
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
 

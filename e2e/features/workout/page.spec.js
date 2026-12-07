@@ -1,31 +1,7 @@
-// Feature: the page, opened from the site or as a file next to videos/.
+// Feature: the page on a phone. Exercise videos: videos.spec.js.
 import { test, expect, goto } from '../../support.js';
 
-const asFile = new URL('../../../app/index.html', import.meta.url).href;
-
 test.describe('Feature: The page', () => {
-  test('Scenario: opened as a file, each exercise links to its demo clip', async ({ page }) => {
-    await test.step('When I open the page as a file', async () => {
-      await page.goto(asFile);
-    });
-    await test.step('Then the Progression list links each exercise to videos/', async () => {
-      await page.getByText('Progression').click();
-      await expect(page.getByRole('link', { name: 'Demo ▸' })).toHaveCount(8);
-      await expect(page.getByRole('link', { name: 'Demo ▸' }).first()).toHaveAttribute('href', 'videos/bodyrow.mp4');
-    });
-  });
-
-  test('Scenario: on the site there are no demo links', async ({ page }) => {
-    await test.step('When I open the page from the site', async () => {
-      await goto(page);
-    });
-    await test.step('Then the Progression list has no demo links', async () => {
-      await page.getByText('Progression').click();
-      await expect(page.getByTestId('workouts')).toContainText('Dumbbell row, 5 kg');
-      await expect(page.getByRole('link', { name: 'Demo ▸' })).toHaveCount(0);
-    });
-  });
-
   test('Scenario: the page fits the iPhone screen @iphone', async ({ page }) => {
     await test.step('When I open the page on an iPhone', async () => {
       await goto(page);

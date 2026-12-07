@@ -19,7 +19,7 @@ export default defineConfig({
   projects: [
     {
       name: 'chrome',
-      use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 } },
+      use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 }, launchOptions: { args: ['--autoplay-policy=no-user-gesture-required'] } },
       grepInvert: /@iphone/,
     },
     { name: 'iphone', grep: /@iphone/, use: { ...devices['iPhone 13'] } },
