@@ -113,7 +113,8 @@ button.done.alt{background:none!important;border:2px solid var(--ink);color:var(
 .hole.cur.go.B{background:linear-gradient(to top,var(--grn2) 50%,transparent 50%)}
 .prg summary{cursor:pointer;color:var(--mute);font-weight:600;font-size:15px}
 .hole.skip{border-style:dotted;text-decoration:line-through}
-.sync{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.sync{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px;font-size:14px;color:var(--mute)}
+.sync .ok{margin:0}
 .sync button{background:none;border:1px solid var(--line);color:var(--ink);border-radius:6px;padding:4px 10px;font:inherit;cursor:pointer}
 .sync input{font:inherit;padding:4px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);min-width:0;flex:1 1 180px}
 .hole.miss{border:2px solid var(--line);background:repeating-linear-gradient(45deg,transparent 0 4px,var(--line) 4px 6px);color:var(--mute)}
@@ -154,23 +155,23 @@ button.done.alt{background:none!important;border:2px solid var(--ink);color:var(
 <div id="plan">
 <section class="band"><div class="wrap">
   <div class="head"><h1>Desk Snacks</h1><nav class="links"><button type="button" data-testid="open-dashboard" data-view="dashboard">Dashboard</button><button type="button" data-testid="open-settings" data-view="settings">Settings</button></nav></div>
-  <p class="sub" id="days-line">One half in the morning, one in the afternoon.</p>
-  <p class="sub" style="margin-top:4px;font-size:14px"><b>Kit:</b> 5 kg + 10 kg dumbbells (as they are) · chair · mat</p>
+  <p class="sub" id="days-line"></p>
+  <p class="sub" style="margin-top:4px;font-size:14px">5 kg + 10 kg dumbbells · chair · mat</p>
+  <div class="sync" id="sync" data-testid="sync-status"></div>
   <div class="top">
     <div class="next" id="next" data-testid="up-next" aria-live="polite"></div>
     <div>
       <h2>Tracker</h2>
       <div class="card"><div class="grid" id="grid"></div><div class="prog" id="prog"></div></div>
-      <p class="key">Fills in by itself when you finish a half. Tap a circle up to today only to fix a mistake.</p>
+      <p class="key">Tap a circle to fix it.</p>
     </div>
   </div>
 </div></section>
 
 <section class="band" style="padding-top:0"><div class="wrap">
   <details class="prg"><summary>Progression</summary>
-  <p class="sub" style="margin:10px 0 14px">+1–2 reps or +5 s each session. Easy for a whole week? Move to its next step.</p>
+  <p class="sub" style="margin:10px 0 14px">+1–2 reps or +5 s a session. Easy all week? Take its next step.</p>
   <div class="two" id="workouts" data-testid="workouts"></div></details>
-  <div class="foot sync" style="margin-top:18px" id="sync" data-testid="sync-status"></div>
 </div></section>
 </div>
 <div id="view"></div>
@@ -334,11 +335,11 @@ const syncEl=document.getElementById("sync");
 function renderSync(){
  syncEl.dataset.sync=sync;
  const n=pending.length;
- let h={off:"<span>Ticks are saved on this device only.</span>",syncing:"<span>Syncing…</span>",synced:"<span>Synced with GitHub.</span>",
+ let h={off:"<span>Not synced: ticks stay on this device.</span>",syncing:"<span>Syncing…</span>",synced:"<span class=\"ok\">✓ Synced</span>",
   unsynced:`<span>Not synced: ${n} change${n===1?"":"s"} waiting.</span><button type="button" data-testid="sync-retry">Retry</button>`,
   rejected:"<span>GitHub didn't accept the token.</span>"}[sync];
  if(askToken)h+=`<input data-testid="sync-token" type="password" autocomplete="off" aria-label="GitHub token" placeholder="GitHub token"><button type="button" data-testid="sync-save">Save</button>`;
- else if(sync==="off")h+=`<button type="button" data-testid="sync-connect">Sync across devices</button>`;
+ else if(sync==="off")h+=`<button type="button" data-testid="sync-connect">Add token</button>`;
  syncEl.innerHTML=h;
 }
 syncEl.addEventListener("click",(e)=>{
@@ -371,7 +372,7 @@ function renderNext(){
  const s=current();
  if(!s){
   el.dataset.slot="";el.dataset.step="block-done";
-  el.innerHTML=`<div class="nh"><small>${dayMonth(block().start)} to ${dayMonth(addDays(block().start,27))}</small><b>4 weeks complete</b></div><div class="pane"><p>A new block starts today, on the same days. This one stays in the dashboard.</p><button class="done" type="button" data-testid="new-block" data-newblock>Start a new block</button></div>`;
+  el.innerHTML=`<div class="nh"><small>${dayMonth(block().start)} to ${dayMonth(addDays(block().start,27))}</small><b>4 weeks complete</b></div><div class="pane"><p>Same days, starting today.</p><button class="done" type="button" data-testid="new-block" data-newblock>Start a new block</button></div>`;
   return;
  }
  const w=WEEKS[s.wi],[mn,mx]=w.r,st=steps(s),n=W[s.p].halves[s.h].ex.length;
@@ -394,10 +395,10 @@ function renderNext(){
  if(cur.t==="intro"){
   const hf=W[s.p].halves[s.h],slots=blockSlots(),prev=slots[slots.findIndex((x)=>x.k===s.k)-1];
   const justDone=prev&&done.has(prev.k)&&prev.date===s.date;
-  pane=`<div class="pane intro ${s.p}">${justDone?`<p class="ok">✓ Half 1 done. This is the second half.</p>`:""}<div class="lbl ${s.p}">${hf.t.replace(/^[^:]*: /,"")} · ${mn===mx?mx:mn+"–"+mx} rounds</div><ul>${hf.ex.map((e)=>`<li>${e.n}<span>${e.d}</span></li>`).join("")}</ul>
+  pane=`<div class="pane intro ${s.p}">${justDone?`<p class="ok">✓ Half 1 done</p>`:""}<div class="lbl ${s.p}">${hf.t.replace(/^[^:]*: /,"")} · ${mn===mx?mx:mn+"–"+mx} rounds</div><ul>${hf.ex.map((e)=>`<li>${e.n}<span>${e.d}</span></li>`).join("")}</ul>
   ${go(i+1,"Start warm-up")}<button class="back" type="button" data-testid="skip-half" data-skip>Skip this half</button>`;
  }else if(cur.t==="warm"){
-  pane=`<div class="pane w"><div class="lbl w">Warm-up · 3–5 min</div><ul class="wl">${WARM.map((x)=>`<li>${x}</li>`).join("")}</ul><p class="cue">Still stiff? Go through it again.</p>
+  pane=`<div class="pane w"><div class="lbl w">Warm-up · 3–5 min</div><ul class="wl">${WARM.map((x)=>`<li>${x}</li>`).join("")}</ul><p class="cue">Still stiff? Repeat it.</p>
   ${go(i+1,"Start round 1")}`;
  }else if(cur.t==="ex"){
   pane=`<div class="pane ${s.p}"><div class="lbl ${s.p}">Round ${cur.r} · exercise ${cur.i+1} of ${n}</div><p class="big">${cur.e.n}</p><p class="dosebig">${cur.e.d}</p><p class="cue">${cur.e.c}${demo(cur.e)}</p>
@@ -523,7 +524,7 @@ addEventListener("hashchange",show);
 
 function renderAll(){
  renderNext();renderGrid();renderSync();
- document.getElementById("days-line").textContent=`${block().days.join(" · ")}. One half in the morning, one in the afternoon.`;
+ document.getElementById("days-line").textContent=`${block().days.join(" · ")} · two halves a day`;
  if(route()==="dashboard")renderDashboard();
 }
 document.getElementById("workouts").innerHTML=["A","B"].map((k)=>{
