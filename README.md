@@ -15,7 +15,7 @@ on a laptop and a phone.
 | **Up next card** | The card that walks through the first slot not done, one step at a time. |
 | **Tracker** | The grid of 24 circles, one per slot. A circle fills when its half is finished. |
 | **Place** | The step you're at inside the half in progress. It stays on the device. |
-| **Progress branch** | The `progress` branch of this repo. Its `progress.json` lists the slots done. Each change is one commit, so the branch history is the training log. |
+| **Progress branch** | The `progress` branch of this repo. Its `progress.json` lists the slots done, in tracker order: `{"done":["0-0-1"]}`. Each change is one commit, so the branch history is the training log. |
 | **Token** | A GitHub fine-grained token that lets the page write to this repo. You enter it once on each device. |
 
 ## Why it's built this way
