@@ -1,5 +1,8 @@
-<title>Desk Snacks Program</title>
-<meta name="claude:viewport-fit-sides" content="cover">
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Desk Snacks</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;800&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -109,6 +112,10 @@ button.done.alt{background:none!important;border:2px solid var(--ink);color:var(
 .hole.cur.go{background:linear-gradient(to top,var(--hot2) 50%,transparent 50%)}
 .hole.cur.go.B{background:linear-gradient(to top,var(--grn2) 50%,transparent 50%)}
 .prg summary{cursor:pointer;color:var(--mute);font-weight:600;font-size:15px}
+.hole.skip{border-style:dotted;text-decoration:line-through}
+.sync{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.sync button{background:none;border:1px solid var(--line);color:var(--ink);border-radius:6px;padding:4px 10px;font:inherit;cursor:pointer}
+.sync input{font:inherit;padding:4px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);min-width:0;flex:1 1 180px}
 </style>
 
 <section class="band"><div class="wrap">
@@ -116,7 +123,7 @@ button.done.alt{background:none!important;border:2px solid var(--ink);color:var(
   <p class="sub">Mon · Thu · Fri. One half in the morning, one in the afternoon.</p>
   <p class="sub" style="margin-top:4px;font-size:14px"><b>Kit:</b> 5 kg + 10 kg dumbbells (as they are) · chair · mat</p>
   <div class="top">
-    <div class="next" id="next" aria-live="polite"></div>
+    <div class="next" id="next" data-testid="up-next" aria-live="polite"></div>
     <div>
       <h2>Tracker</h2>
       <div class="card"><div class="grid" id="grid"></div><div class="prog" id="prog"></div></div>
@@ -128,8 +135,8 @@ button.done.alt{background:none!important;border:2px solid var(--ink);color:var(
 <section class="band" style="padding-top:0"><div class="wrap">
   <details class="prg"><summary>Progression</summary>
   <p class="sub" style="margin:10px 0 14px">+1–2 reps or +5 s each session. Easy for a whole week? Move to its next step.</p>
-  <div class="two" id="workouts"></div></details>
-  <p class="foot" style="margin-top:18px" id="foot"></p>
+  <div class="two" id="workouts" data-testid="workouts"></div></details>
+  <div class="foot sync" style="margin-top:18px" id="sync" data-testid="sync-status"></div>
 </div></section>
 
 <script>
@@ -163,12 +170,105 @@ const WARM=["20 arm circles each way","10 slow squats to a chair","10 cat-cows"]
 const COOL=["Child's pose, 30 s","Hamstring stretch, knees soft, 30 s each leg","5 slow breaths"];
 const SLOTS=[];
 WEEKS.forEach((w,wi)=>w.plan.forEach((p,di)=>[0,1].forEach(h=>SLOTS.push({k:`${wi}-${di}-${h+1}`,wi,di,h,p}))));
-const KEY="desk-snacks-v1",PKEY="desk-snacks-pos";
+
+const KEY="desk-snacks-v1",SKEY="desk-snacks-skipped",PKEY="desk-snacks-pos",TKEY="desk-snacks-token",QKEY="desk-snacks-pending";
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k)||"null")||d}catch(e){return d}};
-let done=load(KEY,{}),pos=load(PKEY,{});
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(done));localStorage.setItem(PKEY,JSON.stringify(pos))}catch(e){}};
+const doneLoaded=load(KEY,{});
+let done=new Set(Object.keys(doneLoaded).filter(k=>doneLoaded[k]===true)),skipped=new Set(load(SKEY,[])),pos=load(PKEY,{}),pending=load(QKEY,[]);
+let token=null;try{token=localStorage.getItem(TKEY)}catch(e){}
+const inOrder=set=>SLOTS.map(s=>s.k).filter(k=>set.has(k));
+const save=()=>{try{
+ localStorage.setItem(KEY,JSON.stringify(Object.fromEntries(inOrder(done).map(k=>[k,true]))));
+ localStorage.setItem(SKEY,JSON.stringify(inOrder(skipped)));
+ localStorage.setItem(PKEY,JSON.stringify(pos));
+ localStorage.setItem(QKEY,JSON.stringify(pending));
+}catch(e){}};
+
+// Every change is an op, so it can be replayed on the branch's latest state.
+function apply(st,op){
+ const before=JSON.stringify([inOrder(st.done),inOrder(st.skipped)]);
+ if(op.op==="done"){st.done.add(op.k);st.skipped.delete(op.k)}
+ else if(op.op==="undone")st.done.delete(op.k);
+ else if(op.op==="skipped"){st.skipped.add(op.k);st.done.delete(op.k)}
+ else if(op.op==="unskipped")st.skipped.delete(op.k);
+ else if(op.op==="clear"){st.done.clear();st.skipped.clear()}
+ return JSON.stringify([inOrder(st.done),inOrder(st.skipped)])!==before;
+}
+const label=k=>{const s=SLOTS.find(s=>s.k===k);return `Week ${s.wi+1} ${DAYS[s.di]}, half ${s.h+1}`};
+const message=op=>op.op==="clear"?"Clear tracker":`${{done:"Done",undone:"Undone",skipped:"Skipped",unskipped:"Unskipped"}[op.op]}: ${label(op.k)}`;
+function change(op){
+ apply({done,skipped},op);
+ if(token)pending.push(op);
+ save();renderAll();
+ flush();
+}
+
+const API="https://api.github.com/repos/roumail/desk-snacks/contents/progress.json";
+let sync=token?"syncing":"off",flushing=false,askToken=false;
+async function call(method,body){
+ const res=await fetch(method==="GET"?`${API}?ref=progress`:API,{method,cache:"no-store",
+  headers:{Authorization:`Bearer ${token}`,Accept:"application/vnd.github+json",...(body?{"Content-Type":"application/json"}:{})},
+  body:body&&JSON.stringify(body)});
+ if(res.status===401||res.status===403)throw "rejected";
+ return res;
+}
+async function readBranch(){
+ const res=await call("GET");
+ if(!res.ok)throw "unsynced";
+ const j=await res.json(),p=JSON.parse(atob(j.content.replace(/\s/g,""))),known=a=>new Set((Array.isArray(a)?a:[]).filter(k=>SLOTS.some(s=>s.k===k)));
+ return {done:known(p.done),skipped:known(p.skipped),sha:j.sha};
+}
+async function flush(){
+ if(!token||flushing)return;
+ flushing=true;sync="syncing";renderSync();
+ try{
+  let branch=await readBranch(),conflicts=0;
+  while(pending.length){
+   const op=pending[0],next={done:new Set(branch.done),skipped:new Set(branch.skipped)};
+   if(apply(next,op)){
+    const res=await call("PUT",{message:message(op),branch:"progress",sha:branch.sha,
+     content:btoa(JSON.stringify({done:inOrder(next.done),skipped:inOrder(next.skipped)})+"\n")});
+    if(res.status===409&&++conflicts<3){branch=await readBranch();continue}
+    if(!res.ok)throw "unsynced";
+    branch={...next,sha:(await res.json()).content.sha};
+   }
+   pending.shift();save();
+  }
+  done=branch.done;skipped=branch.skipped;sync="synced";
+ }catch(e){
+  sync=e==="rejected"?"rejected":"unsynced";
+  if(sync==="rejected")askToken=true;
+ }
+ flushing=false;save();renderAll();
+}
+const syncEl=document.getElementById("sync");
+function renderSync(){
+ syncEl.dataset.sync=sync;
+ const n=pending.length;
+ let h={off:"<span>Ticks are saved on this device only.</span>",syncing:"<span>Syncing…</span>",synced:"<span>Synced with GitHub.</span>",
+  unsynced:`<span>Not synced: ${n} change${n===1?"":"s"} waiting.</span><button type="button" data-testid="sync-retry">Retry</button>`,
+  rejected:"<span>GitHub didn't accept the token.</span>"}[sync];
+ if(askToken)h+=`<input data-testid="sync-token" type="password" autocomplete="off" aria-label="GitHub token" placeholder="GitHub token"><button type="button" data-testid="sync-save">Save</button>`;
+ else if(sync==="off")h+=`<button type="button" data-testid="sync-connect">Sync across devices</button>`;
+ syncEl.innerHTML=h;
+}
+syncEl.addEventListener("click",e=>{
+ const id=e.target.dataset.testid;
+ if(id==="sync-connect"){askToken=true;renderSync();syncEl.querySelector("input").focus()}
+ else if(id==="sync-retry")flush();
+ else if(id==="sync-save"){
+  const t=syncEl.querySelector("input").value.trim();if(!t)return;
+  token=t;try{localStorage.setItem(TKEY,t)}catch(e){}
+  askToken=false;
+  // Ticks made on this device so far are added to the branch; ones already there change nothing.
+  SLOTS.forEach(s=>{if(done.has(s.k))pending.push({op:"done",k:s.k});if(skipped.has(s.k))pending.push({op:"skipped",k:s.k})});
+  save();flush();
+ }
+});
+
 const demo=x=>LOCAL?` <a class="demo" href="videos/${x.v}.mp4" target="_blank">Demo ▸</a>`:"";
 const exHTML=x=>`<div class="ex"><b>${x.n}</b><span class="dose">${x.d}</span><span class="how">${x.c}${demo(x)}</span><span class="nx">Next: ${x.x}</span></div>`;
+const current=()=>SLOTS.find(s=>!done.has(s.k)&&!skipped.has(s.k));
 
 function steps(s){
  const [mn,mx]=WEEKS[s.wi].r,ex=W[s.p].halves[s.h].ex,out=[{t:"intro"},{t:"warm"}];
@@ -176,57 +276,67 @@ function steps(s){
  out.push({t:"cool"});
  return out;
 }
-function finish(s){done[s.k]=true;pos={};save();renderAll()}
+const STEP={intro:"intro",warm:"warm",ex:"exercise",rest:"rest",choice:"choice",cool:"cool"};
+const el=document.getElementById("next");
 function renderNext(){
- const el=document.getElementById("next");
- const s=SLOTS.find(s=>!done[s.k]);
- if(!s){el.innerHTML=`<div class="nh"><small>All done</small><b>4 weeks complete</b></div><div class="pane"><p>Repeat the 4 weeks using each exercise's next step.</p><button class="done" type="button" id="restart">Clear the tracker and start again</button></div>`;
-  document.getElementById("restart").onclick=()=>{done={};pos={};save();renderAll()};return}
+ const s=current();
+ if(!s){
+  el.dataset.slot="";el.dataset.step="all-done";
+  el.innerHTML=`<div class="nh"><small>All done</small><b>4 weeks complete</b></div><div class="pane"><p>Repeat the 4 weeks using each exercise's next step.</p><button class="done" type="button" data-testid="start-again" data-clear>Clear the tracker and start again</button></div>`;
+  return;
+ }
  const w=WEEKS[s.wi],[mn,mx]=w.r,st=steps(s),n=W[s.p].halves[s.h].ex.length;
  const i=pos.k===s.k?Math.min(pos.i,st.length-1):0,cur=st[i];
- const go=j=>{pos={k:s.k,i:j};save();renderAll()};
  const coolAt=st.length-1;
- // interval strip: one column per part
+ el.dataset.slot=s.k;el.dataset.step=STEP[cur.t];
  const state=j=>j<i?"done":j===i?"now":"";
- const skipped=r=>cur.t==="cool"&&!st.some((x,j)=>j<i&&x.t==="ex"&&x.r===r);
+ const skippedRound=r=>cur.t==="cool"&&!st.some((x,j)=>j<i&&x.t==="ex"&&x.r===r);
  let bar=`<div class="seg w ${state(1)}"><i><b></b></i><span>Warm-up</span></div>`;
  for(let r=1;r<=mx;r++){
   const idx=st.map((x,j)=>x.t==="ex"&&x.r===r?j:-1).filter(j=>j>=0);
   const segSt=idx.every(j=>j<i)?"done":idx.includes(i)?"now":"";
-  bar+=`<div class="seg ${s.p} ${segSt}${r>mn?" opt":""}${r>mn&&skipped(r)?" skip":""}"><i>${idx.map(j=>`<b class="${j<i?"done":j===i?"now":""}"></b>`).join("")}</i><span>Round ${r}${r>mn?" (opt.)":""}</span></div>`;
-  if(r<mx){const j=st.findIndex(x=>(x.t==="rest"||x.t==="choice")&&x.r===r);bar+=`<div class="seg r ${state(j)}${r>=mn&&skipped(r+1)?" skip":""}"><i><b></b></i><span>Rest</span></div>`}
+  bar+=`<div class="seg ${s.p} ${segSt}${r>mn?" opt":""}${r>mn&&skippedRound(r)?" skip":""}"><i>${idx.map(j=>`<b class="${j<i?"done":j===i?"now":""}"></b>`).join("")}</i><span>Round ${r}${r>mn?" (opt.)":""}</span></div>`;
+  if(r<mx){const j=st.findIndex(x=>(x.t==="rest"||x.t==="choice")&&x.r===r);bar+=`<div class="seg r ${state(j)}${r>=mn&&skippedRound(r+1)?" skip":""}"><i><b></b></i><span>Rest</span></div>`}
  }
  bar+=`<div class="seg cd ${state(coolAt)}"><i><b></b></i><span>Cool-down</span></div>`;
  const nx=st[i+1],nxName=!nx?"":nx.t==="ex"?nx.e.n:nx.t==="cool"?"Cool-down":nx.t==="warm"?"Warm-up":"Rest";
+ const go=(j,label,cls="done",back)=>`<button class="${cls}" type="button" data-testid="${cls==="done"?"step-next":"step-cool-down"}" data-go="${j}"${back===undefined?"":` data-back="${back}"`}>${label}</button>`;
  let pane;
  if(cur.t==="intro"){
   const hf=W[s.p].halves[s.h],prev=SLOTS[SLOTS.indexOf(s)-1];
-  const justDone=prev&&done[prev.k]&&prev.wi===s.wi&&prev.di===s.di;
+  const justDone=prev&&done.has(prev.k)&&prev.wi===s.wi&&prev.di===s.di;
   pane=`<div class="pane intro ${s.p}">${justDone?`<p class="ok">✓ Half 1 done. This is the second half.</p>`:""}<div class="lbl ${s.p}">${hf.t.replace(/^[^:]*: /,"")} · ${mn===mx?mx:mn+"–"+mx} rounds</div><ul>${hf.ex.map(e=>`<li>${e.n}<span>${e.d}</span></li>`).join("")}</ul>
-  <button class="done" type="button" data-go="${i+1}">Start warm-up</button>`;
+  ${go(i+1,"Start warm-up")}<button class="back" type="button" data-testid="skip-half" data-skip>Skip this half</button>`;
  }else if(cur.t==="warm"){
   pane=`<div class="pane w"><div class="lbl w">Warm-up · 3–5 min</div><ul class="wl">${WARM.map(x=>`<li>${x}</li>`).join("")}</ul><p class="cue">Still stiff? Go through it again.</p>
-  <button class="done" type="button" data-go="${i+1}">Start round 1</button>`;
+  ${go(i+1,"Start round 1")}`;
  }else if(cur.t==="ex"){
   pane=`<div class="pane ${s.p}"><div class="lbl ${s.p}">Round ${cur.r} · exercise ${cur.i+1} of ${n}</div><p class="big">${cur.e.n}</p><p class="dosebig">${cur.e.d}</p><p class="cue">${cur.e.c}${demo(cur.e)}</p>
-  <button class="done" type="button" data-go="${i+1}">Next: ${nxName}</button>`;
+  ${go(i+1,`Next: ${nxName}`)}`;
  }else if(cur.t==="cool"){
   pane=`<div class="pane cd"><div class="lbl cd">Cool-down · 2 min</div><ul class="wl">${COOL.map(x=>`<li>${x}</li>`).join("")}</ul>
-  <button class="done" type="button" data-fin>Done, finish this half</button>`;
+  <button class="done" type="button" data-testid="finish-half" data-fin>Done, finish this half</button>`;
  }else{
   const first=W[s.p].halves[s.h].ex[0].n;
   pane=`<div class="pane r"><div class="lbl">Round ${cur.r} done</div><p class="big">Rest 30–60 s</p><p class="cue">Then round ${cur.r+1}: ${first}.</p>`+
-  (cur.t==="choice"?`<div class="row2"><button class="done" type="button" data-go="${i+1}">Start round ${cur.r+1}</button><button class="done alt" type="button" data-go="${coolAt}">Cool down</button></div>`:`<button class="done" type="button" data-go="${i+1}">Start round ${cur.r+1}</button>`);
+  (cur.t==="choice"?`<div class="row2">${go(i+1,`Start round ${cur.r+1}`)}${go(coolAt,"Cool down","done alt",i-1)}</div>`:go(i+1,`Start round ${cur.r+1}`));
  }
- if(i>0)pane+=`<button class="back" type="button" data-go="${cur.t==="cool"?st.findLastIndex((x,j)=>j<i&&x.t==="ex")+0:i-1}">← Back</button>`;
+ if(i>0)pane+=`<button class="back" type="button" data-testid="step-back" data-go="${cur.t==="cool"&&pos.b!==undefined?pos.b:i-1}">← Back</button>`;
  pane+=`</div>`;
  el.innerHTML=`<div class="nh"><small>${w.n} · ${DAYS[s.di]} · ${s.h?"afternoon":"morning"}</small><div class="id"><span class="tag ${s.p}">${s.p}</span><b>${W[s.p].name} · Half ${s.h+1}</b><span class="hc">${s.h+1}</span></div></div><div class="bar">${bar}</div>${pane}`;
- el.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>go(+b.dataset.go));
- el.querySelectorAll("[data-fin]").forEach(b=>b.onclick=()=>finish(s));
 }
+el.addEventListener("click",e=>{
+ const b=e.target.closest("button");if(!b)return;
+ const s=current();
+ if(b.dataset.go!==undefined){pos={k:s.k,i:+b.dataset.go,...(b.dataset.back===undefined?{}:{b:+b.dataset.back})};save();renderAll()}
+ else if(b.dataset.fin!==undefined){pos={};change({op:"done",k:s.k})}
+ else if(b.dataset.skip!==undefined){pos={};change({op:"skipped",k:s.k})}
+ else if(b.dataset.clear!==undefined){pos={};change({op:"clear"})}
+});
+
 const grid=document.getElementById("grid");
 function renderGrid(){
- const cs=SLOTS.find(s=>!done[s.k])||{},cur=cs.k,going=pos.k===cur&&pos.i>0;
+ const cs=current()||{},cur=cs.k,going=pos.k===cur&&pos.i>0;
  let h='<div class="hd" style="padding-left:14px"></div>'+DAYS.map(d=>`<div class="hd">${d}</div>`).join("");
  WEEKS.forEach((w,wi)=>{
   const cw=wi===cs.wi?" cw":"";
@@ -234,31 +344,32 @@ function renderGrid(){
   w.plan.forEach((p,di)=>{
    const today=wi===cs.wi&&di===cs.di;
    h+=`<div class="day${cw}"><span class="tag ${p}${today?"":" dim"}" title="${W[p].name}">${p}</span>`+[1,2].map(n=>{
-    const k=`${wi}-${di}-${n}`,on=!!done[k];
-    return `<button type="button" class="hole ${p}${on?" on":""}${k===cur?" cur"+(going?" go":""):""}${!on&&k!==cur?" dim":""}" data-k="${k}" aria-pressed="${on}" aria-label="${w.n} ${DAYS[di]} workout ${p} ${n===1?"first":"second"} half">${n}</button>`
+    const k=`${wi}-${di}-${n}`,on=done.has(k),sk=skipped.has(k);
+    return `<button type="button" class="hole ${p}${on?" on":""}${sk?" skip":""}${k===cur?" cur"+(going?" go":""):""}${!on&&k!==cur?" dim":""}" data-k="${k}" data-testid="slot-${k}" data-current="${k===cur}" data-skipped="${sk}" aria-pressed="${on}" aria-label="${w.n} ${DAYS[di]} workout ${p} ${n===1?"first":"second"} half${sk?", skipped":""}">${n}</button>`
    }).join("")+`</div>`;
   });
  });
  grid.innerHTML=h;
- const n=SLOTS.filter(s=>done[s.k]).length;
- document.getElementById("prog").innerHTML=`<span>${n} of 24 halves done</span><button type="button" id="reset">Clear tracker</button><i><s style="width:${n/24*100}%"></s></i>`;
+ const n=SLOTS.filter(s=>done.has(s.k)).length;
+ document.getElementById("prog").innerHTML=`<span data-testid="tracker-count">${n} of 24 halves done</span><button type="button" data-testid="clear-tracker" id="reset">Clear tracker</button><i><s style="width:${n/24*100}%"></s></i>`;
  document.getElementById("reset").onclick=function(){
-  if(this.dataset.armed){done={};pos={};save();renderAll()}
+  if(this.dataset.armed){pos={};change({op:"clear"})}
   else{this.dataset.armed="1";this.textContent="Tap again to clear everything";setTimeout(()=>{if(this.isConnected){this.textContent="Clear tracker";delete this.dataset.armed}},3000)}
  };
 }
 grid.addEventListener("click",e=>{
  const b=e.target.closest(".hole");if(!b)return;
- const k=b.dataset.k;done[k]=!done[k];save();renderAll();
+ const k=b.dataset.k;
+ change({op:skipped.has(k)?"unskipped":done.has(k)?"undone":"done",k});
  const nb=grid.querySelector(`[data-k="${k}"]`);if(nb)nb.focus();
 });
-function renderAll(){renderNext();renderGrid()}
+function renderAll(){renderNext();renderGrid();renderSync()}
 document.getElementById("workouts").innerHTML=["A","B"].map(k=>{
  const w=W[k];
  return `<div class="wo ${k}"><h3><span class="tag ${k}" style="margin-right:8px">${k}</span>${w.name}</h3>`+
  w.halves.map(s=>`<div class="half"><h4>${s.t}</h4>`+s.ex.map(exHTML).join("")+`</div>`).join("")+`</div>`;
 }).join("");
-document.getElementById("foot").textContent=LOCAL?"Ticks and your place are saved in this browser only.":"Demo links work when you open the copy in the Desk Snacks folder. Ticks are saved in this browser only.";
 renderAll();
+flush();
 }
 </script>
