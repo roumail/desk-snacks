@@ -33,10 +33,10 @@ test.describe('Feature: Progress sync', () => {
     await test.step('When I finish a half', async () => {
       await finishFirstHalfAfterOneRound(page);
     });
-    await test.step('Then the page says so and nothing is sent to GitHub', async () => {
+    await test.step('Then the page says this device isn’t synced, and nothing is sent to GitHub', async () => {
       await expect(status(page)).toHaveAttribute('data-sync', 'off');
-      await expect(status(page)).toContainText('Ticks are saved on this device only.');
-      await expect(page.getByTestId('sync-connect')).toHaveText('Sync across devices');
+      await expect(status(page)).toContainText('Not synced: ticks stay on this device.');
+      await expect(page.getByTestId('sync-connect')).toHaveText('Add token');
       expect(github.requests()).toEqual([]);
     });
   });
@@ -52,10 +52,25 @@ test.describe('Feature: Progress sync', () => {
     });
     await test.step('Then the tracker shows Mon 7 Dec done and the card is at Thu 10 Dec', async () => {
       await expect(status(page)).toHaveAttribute('data-sync', 'synced');
-      await expect(status(page)).toContainText('Synced with GitHub.');
+      await expect(status(page)).toHaveText('✓ Synced');
+      await expect(page.getByTestId('sync-connect')).toHaveCount(0);
       await expect(slot(page, '2026-12-07-2')).toHaveAttribute('data-state', 'done');
       await expect(card(page)).toHaveAttribute('data-slot', '2026-12-10-1');
       expect(github.commits()).toEqual([]);
+    });
+  });
+
+  test('Scenario: the sync status is at the top of the page @iphone', async ({ page, seed, github }) => {
+    github.has({ done: [], skipped: [], blocks: BLOCKS });
+    await test.step('Given a token is saved', async () => {
+      await seed.token(TOKEN);
+    });
+    await test.step('When I open the page', async () => {
+      await goto(page);
+    });
+    await test.step('Then the first screen says it is synced', async () => {
+      await expect(status(page)).toHaveText('✓ Synced');
+      await expect(status(page)).toBeInViewport();
     });
   });
 

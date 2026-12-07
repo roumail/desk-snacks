@@ -18,7 +18,7 @@ test.describe('Feature: Up next', () => {
       await expect(card(page)).toHaveAttribute('data-step', 'intro');
       await expect(card(page)).toContainText('Week 1 · Mon 7 Dec · afternoon');
       await expect(card(page)).toContainText('Workout A · Half 2');
-      await expect(card(page)).toContainText('✓ Half 1 done. This is the second half.');
+      await expect(card(page)).toContainText('✓ Half 1 done');
       await expect(card(page)).toContainText('legs + core · 1–2 rounds');
       await expect(card(page).getByRole('listitem')).toHaveText([/^Half lunge\s*5–8 each leg$/, /^Back press \+ small curl\s*8–10$/]);
     });
