@@ -116,18 +116,52 @@ button.done.alt{background:none!important;border:2px solid var(--ink);color:var(
 .sync{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .sync button{background:none;border:1px solid var(--line);color:var(--ink);border-radius:6px;padding:4px 10px;font:inherit;cursor:pointer}
 .sync input{font:inherit;padding:4px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);min-width:0;flex:1 1 180px}
+.hole.miss{border:2px solid var(--line);background:repeating-linear-gradient(45deg,transparent 0 4px,var(--line) 4px 6px);color:var(--mute)}
+.hole:disabled{cursor:default;opacity:.35}
+.hole:disabled:hover{border-color:var(--mute);color:var(--mute)}
+.head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.links{display:flex;gap:8px}
+.links button,.view .alt2{background:var(--card);border:1px solid var(--line);color:var(--ink);border-radius:8px;min-height:44px;padding:8px 14px;font:600 15px Inter,sans-serif;cursor:pointer}
+.view h2{font-size:28px;margin-bottom:16px}
+.view fieldset{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:0 0 16px;display:flex;flex-wrap:wrap;gap:4px 14px}
+.view legend{font-weight:600;padding:0 6px}
+.chk{display:inline-flex;align-items:center;gap:6px;min-height:44px;font-size:17px}
+.chk input{width:20px;height:20px;accent-color:var(--hot)}
+.field{display:grid;gap:6px;font-weight:600;max-width:260px}
+.field input{font:16px Inter,sans-serif;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+.err{color:var(--hot);font-weight:600;min-height:1.5em;margin:12px 0}
+.streak{font:800 clamp(28px,4vw,40px)/1.1 Archivo,sans-serif;margin:0 0 20px}
+.cal{border:1px solid var(--line);border-radius:14px;padding:14px;max-width:560px}
+.calhead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
+.calhead b{font:800 20px Archivo,sans-serif}
+.calhead button{background:none;border:1px solid var(--line);color:var(--ink);border-radius:8px;width:44px;height:44px;font-size:18px;cursor:pointer}
+.cgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.cgrid .wd{font-size:13px;color:var(--mute);text-align:center;font-weight:600}
+.cday{min-height:52px;border-radius:8px;padding:4px;background:var(--card);font-size:13px;display:flex;flex-direction:column;justify-content:space-between}
+.cday.today{outline:2px solid var(--ink)}
+.dots{display:flex;gap:3px}
+.dots i{width:10px;height:10px;border-radius:50%;border:2px solid var(--mute)}
+.dots i.done{background:var(--hot);border-color:var(--hot)}
+.dots i.skipped{border-style:dotted}
+.dots i.missed{border-color:var(--line);background:var(--line)}
+.weeks{margin-top:22px;max-width:560px}
+.wrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:8px 0;border-top:1px solid var(--line)}
+.wrow i{grid-column:1/-1;height:8px;border-radius:4px;background:var(--line);overflow:hidden}
+.wrow i s{display:block;height:100%;background:var(--hot);text-decoration:none}
+.wrow b{white-space:nowrap}
 </style>
 
+<div id="plan">
 <section class="band"><div class="wrap">
-  <h1>Desk Snacks</h1>
-  <p class="sub">Mon · Thu · Fri. One half in the morning, one in the afternoon.</p>
+  <div class="head"><h1>Desk Snacks</h1><nav class="links"><button type="button" data-testid="open-dashboard" data-view="dashboard">Dashboard</button><button type="button" data-testid="open-settings" data-view="settings">Settings</button></nav></div>
+  <p class="sub" id="days-line">One half in the morning, one in the afternoon.</p>
   <p class="sub" style="margin-top:4px;font-size:14px"><b>Kit:</b> 5 kg + 10 kg dumbbells (as they are) · chair · mat</p>
   <div class="top">
     <div class="next" id="next" data-testid="up-next" aria-live="polite"></div>
     <div>
       <h2>Tracker</h2>
       <div class="card"><div class="grid" id="grid"></div><div class="prog" id="prog"></div></div>
-      <p class="key">Fills in by itself when you finish a half. Tap a circle only to fix a mistake.</p>
+      <p class="key">Fills in by itself when you finish a half. Tap a circle up to today only to fix a mistake.</p>
     </div>
   </div>
 </div></section>
@@ -138,6 +172,8 @@ button.done.alt{background:none!important;border:2px solid var(--ink);color:var(
   <div class="two" id="workouts" data-testid="workouts"></div></details>
   <div class="foot sync" style="margin-top:18px" id="sync" data-testid="sync-status"></div>
 </div></section>
+</div>
+<div id="view"></div>
 
 <script>
 {
@@ -159,50 +195,90 @@ const W={
    E("Sit to stand","8–10","Sit to a chair, stand tall. Hands if needed.","No hands → stop above seat → 5 kg at chest","squat"),
    E("Plank","hold 10–20 s","Forearms. Knees down if your back sags.","+5 s","plank")]}]}
 };
-const DAYS=["Mon","Thu","Fri"];
-const WEEKS=[
- {n:"Week 1",d:"from 7 Dec",r:[1,2],plan:["A","B","A"]},
- {n:"Week 2",d:"from 14 Dec",r:[2,2],plan:["B","A","B"]},
- {n:"Week 3",d:"from 21 Dec",r:[2,2],plan:["A","B","A"]},
- {n:"Week 4",d:"from 28 Dec",r:[2,3],plan:["B","A","B"]}
-];
+const WEEKS=[{n:"Week 1",r:[1,2]},{n:"Week 2",r:[2,2]},{n:"Week 3",r:[2,2]},{n:"Week 4",r:[2,3]}];
 const WARM=["20 arm circles each way","10 slow squats to a chair","10 cat-cows"];
 const COOL=["Child's pose, 30 s","Hamstring stretch, knees soft, 30 s each leg","5 slow breaths"];
-const SLOTS=[];
-WEEKS.forEach((w,wi)=>w.plan.forEach((p,di)=>[0,1].forEach(h=>SLOTS.push({k:`${wi}-${di}-${h+1}`,wi,di,h,p}))));
+const WEEKDAYS=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
+const MONTHS=["January","February","March","April","May","June","July","August","September","October","November","December"];
+const FIRST_BLOCK={start:"2026-12-07",days:["Mon","Thu","Fri"]};
 
-const KEY="desk-snacks-v1",SKEY="desk-snacks-skipped",PKEY="desk-snacks-pos",TKEY="desk-snacks-token",QKEY="desk-snacks-pending";
+// ---------- dates: local calendar days as "YYYY-MM-DD" ----------
+const pad=(n)=>String(n).padStart(2,"0");
+const iso=(d)=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const parse=(s)=>{const [y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d)};
+const addDays=(s,n)=>{const d=parse(s);d.setDate(d.getDate()+n);return iso(d)};
+const daysBetween=(a,b)=>Math.round((parse(b)-parse(a))/864e5);
+const weekday=(s)=>WEEKDAYS[(parse(s).getDay()+6)%7];
+const dayMonth=(s)=>{const d=parse(s);return `${d.getDate()} ${MONTHS[d.getMonth()].slice(0,3)}`};
+const withYear=(s)=>`${dayMonth(s)} ${parse(s).getFullYear()}`;
+const label=(s)=>`${weekday(s)} ${dayMonth(s)}`;
+const todayIso=()=>iso(new Date());
+const SLOT=/^\d{4}-\d{2}-\d{2}-[12]$/;
+const DATE=/^\d{4}-\d{2}-\d{2}$/;
+// Ticks saved before halves had dates were "<week>-<day>-<half>" in the first block.
+const OLD=/^([0-3])-([0-2])-([12])$/;
+const dated=(k)=>{const m=OLD.exec(k);return m?`${addDays(FIRST_BLOCK.start,7*m[1]+[0,3,4][m[2]])}-${m[3]}`:k};
+
+// Every half of these blocks; a block ends where the next one starts.
+function schedule(list,cut=true){
+ return list.flatMap((b,bi)=>{
+  const end=cut&&bi+1<list.length?addDays(list[bi+1].start,-1):addDays(b.start,27);
+  const dates=[];
+  for(let i=0;i<28;i++){const d=addDays(b.start,i);if(d>end)break;if(b.days.includes(weekday(d)))dates.push(d)}
+  return dates.flatMap((date,i)=>[0,1].map((h)=>({k:`${date}-${h+1}`,date,h,p:i%2?"B":"A",wi:Math.floor(daysBetween(b.start,date)/7),block:bi})));
+ });
+}
+
+const KEY="desk-snacks-v1",SKEY="desk-snacks-skipped",BKEY="desk-snacks-blocks",PKEY="desk-snacks-pos",TKEY="desk-snacks-token",QKEY="desk-snacks-pending";
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k)||"null")||d}catch(e){return d}};
+const validBlocks=(a)=>Array.isArray(a)&&a.length>0&&a.every((b)=>DATE.test(b?.start)&&Array.isArray(b.days)&&b.days.length>0&&b.days.every((d)=>WEEKDAYS.includes(d)));
+const ordered=(b)=>({start:b.start,days:WEEKDAYS.filter((d)=>b.days.includes(d))});
 const doneLoaded=load(KEY,{});
-let done=new Set(Object.keys(doneLoaded).filter(k=>doneLoaded[k]===true)),skipped=new Set(load(SKEY,[])),pos=load(PKEY,{}),pending=load(QKEY,[]);
+let done=new Set(Object.keys(doneLoaded).filter((k)=>doneLoaded[k]===true).map(dated).filter((k)=>SLOT.test(k)));
+let skipped=new Set(load(SKEY,[]).map(dated).filter((k)=>SLOT.test(k)));
+let blocks=validBlocks(load(BKEY,null))?load(BKEY,null).map(ordered):[FIRST_BLOCK];
+let pos=load(PKEY,{}),pending=load(QKEY,[]);
 let token=null;try{token=localStorage.getItem(TKEY)}catch(e){}
-const inOrder=set=>SLOTS.map(s=>s.k).filter(k=>set.has(k));
+const sorted=(set)=>[...set].sort();
 const save=()=>{try{
- localStorage.setItem(KEY,JSON.stringify(Object.fromEntries(inOrder(done).map(k=>[k,true]))));
- localStorage.setItem(SKEY,JSON.stringify(inOrder(skipped)));
+ localStorage.setItem(KEY,JSON.stringify(Object.fromEntries(sorted(done).map((k)=>[k,true]))));
+ localStorage.setItem(SKEY,JSON.stringify(sorted(skipped)));
+ localStorage.setItem(BKEY,JSON.stringify(blocks));
  localStorage.setItem(PKEY,JSON.stringify(pos));
  localStorage.setItem(QKEY,JSON.stringify(pending));
 }catch(e){}};
 
+const block=()=>blocks[blocks.length-1];
+const blockSlots=()=>schedule([block()]);
+const stateOf=(s)=>done.has(s.k)?"done":skipped.has(s.k)?"skipped":s.date<todayIso()?"missed":"upcoming";
+const current=()=>blockSlots().find((s)=>stateOf(s)==="upcoming");
+
 // Every change is an op, so it can be replayed on the branch's latest state.
+const snapshot=(st)=>JSON.stringify([sorted(st.done),sorted(st.skipped),st.blocks]);
 function apply(st,op){
- const before=JSON.stringify([inOrder(st.done),inOrder(st.skipped)]);
+ const before=snapshot(st);
  if(op.op==="done"){st.done.add(op.k);st.skipped.delete(op.k)}
  else if(op.op==="undone")st.done.delete(op.k);
  else if(op.op==="skipped"){st.skipped.add(op.k);st.done.delete(op.k)}
  else if(op.op==="unskipped")st.skipped.delete(op.k);
- else if(op.op==="clear"){st.done.clear();st.skipped.clear()}
- return JSON.stringify([inOrder(st.done),inOrder(st.skipped)])!==before;
+ else if(op.op==="settings")st.blocks=[...st.blocks.slice(0,-1),{start:op.start,days:op.days}];
+ else if(op.op==="block")st.blocks=[...st.blocks,{start:op.start,days:op.days}];
+ return snapshot(st)!==before;
 }
-const label=k=>{const s=SLOTS.find(s=>s.k===k);return `Week ${s.wi+1} ${DAYS[s.di]}, half ${s.h+1}`};
-const message=op=>op.op==="clear"?"Clear tracker":`${{done:"Done",undone:"Undone",skipped:"Skipped",unskipped:"Unskipped"}[op.op]}: ${label(op.k)}`;
+const halfLabel=(k)=>`${label(k.slice(0,10))}, half ${k.slice(11)}`;
+const message=(op)=>op.op==="settings"?`Settings: ${op.days.join(", ")} from ${withYear(op.start)}`
+ :op.op==="block"?`New block from ${withYear(op.start)}`
+ :`${{done:"Done",undone:"Undone",skipped:"Skipped",unskipped:"Unskipped"}[op.op]}: ${halfLabel(op.k)}`;
 function change(op){
- apply({done,skipped},op);
+ const st={done,skipped,blocks};
+ apply(st,op);
+ ({done,skipped,blocks}=st);
  if(token)pending.push(op);
  save();renderAll();
  flush();
 }
 
+// ---------- sync with the progress branch ----------
 const API="https://api.github.com/repos/roumail/desk-snacks/contents/progress.json";
 let sync=token?"syncing":"off",flushing=false,askToken=false;
 async function call(method,body){
@@ -215,26 +291,39 @@ async function call(method,body){
 async function readBranch(){
  const res=await call("GET");
  if(!res.ok)throw "unsynced";
- const j=await res.json(),p=JSON.parse(atob(j.content.replace(/\s/g,""))),known=a=>new Set((Array.isArray(a)?a:[]).filter(k=>SLOTS.some(s=>s.k===k)));
- return {done:known(p.done),skipped:known(p.skipped),sha:j.sha};
+ const j=await res.json(),p=JSON.parse(atob(j.content.replace(/\s/g,"")));
+ const raw=[...(Array.isArray(p.done)?p.done:[]),...(Array.isArray(p.skipped)?p.skipped:[])];
+ const keys=(a)=>new Set((Array.isArray(a)?a:[]).filter((k)=>typeof k==="string").map(dated).filter((k)=>SLOT.test(k)));
+ return {done:keys(p.done),skipped:keys(p.skipped),blocks:validBlocks(p.blocks)?p.blocks.map(ordered):[FIRST_BLOCK],sha:j.sha,
+  stale:!validBlocks(p.blocks)||raw.some((k)=>OLD.test(k))};
+}
+const content=(st)=>btoa(JSON.stringify({done:sorted(st.done),skipped:sorted(st.skipped),blocks:st.blocks})+"\n");
+async function write(st,sha,msg){
+ const res=await call("PUT",{message:msg,branch:"progress",sha,content:content(st)});
+ if(res.status===409)return null;
+ if(!res.ok)throw "unsynced";
+ return (await res.json()).content.sha;
 }
 async function flush(){
  if(!token||flushing)return;
  flushing=true;sync="syncing";renderSync();
  try{
   let branch=await readBranch(),conflicts=0;
+  if(branch.stale){
+   const sha=await write(branch,branch.sha,"Ticks moved to their dates");
+   if(!sha)throw "unsynced";
+   branch={...branch,sha,stale:false};
+  }
   while(pending.length){
-   const op=pending[0],next={done:new Set(branch.done),skipped:new Set(branch.skipped)};
+   const op=pending[0],next={done:new Set(branch.done),skipped:new Set(branch.skipped),blocks:branch.blocks};
    if(apply(next,op)){
-    const res=await call("PUT",{message:message(op),branch:"progress",sha:branch.sha,
-     content:btoa(JSON.stringify({done:inOrder(next.done),skipped:inOrder(next.skipped)})+"\n")});
-    if(res.status===409&&++conflicts<3){branch=await readBranch();continue}
-    if(!res.ok)throw "unsynced";
-    branch={...next,sha:(await res.json()).content.sha};
+    const sha=await write(next,branch.sha,message(op));
+    if(!sha){if(++conflicts<3){branch=await readBranch();continue}throw "unsynced"}
+    branch={...next,sha};
    }
    pending.shift();save();
   }
-  done=branch.done;skipped=branch.skipped;sync="synced";
+  ({done,skipped,blocks}=branch);sync="synced";
  }catch(e){
   sync=e==="rejected"?"rejected":"unsynced";
   if(sync==="rejected")askToken=true;
@@ -252,7 +341,7 @@ function renderSync(){
  else if(sync==="off")h+=`<button type="button" data-testid="sync-connect">Sync across devices</button>`;
  syncEl.innerHTML=h;
 }
-syncEl.addEventListener("click",e=>{
+syncEl.addEventListener("click",(e)=>{
  const id=e.target.dataset.testid;
  if(id==="sync-connect"){askToken=true;renderSync();syncEl.querySelector("input").focus()}
  else if(id==="sync-retry")flush();
@@ -261,15 +350,15 @@ syncEl.addEventListener("click",e=>{
   token=t;try{localStorage.setItem(TKEY,t)}catch(e){}
   askToken=false;
   // Ticks made on this device so far are added to the branch; ones already there change nothing.
-  SLOTS.forEach(s=>{if(done.has(s.k))pending.push({op:"done",k:s.k});if(skipped.has(s.k))pending.push({op:"skipped",k:s.k})});
+  sorted(done).forEach((k)=>pending.push({op:"done",k}));
+  sorted(skipped).forEach((k)=>pending.push({op:"skipped",k}));
   save();flush();
  }
 });
 
-const demo=x=>LOCAL?` <a class="demo" href="videos/${x.v}.mp4" target="_blank">Demo ▸</a>`:"";
-const exHTML=x=>`<div class="ex"><b>${x.n}</b><span class="dose">${x.d}</span><span class="how">${x.c}${demo(x)}</span><span class="nx">Next: ${x.x}</span></div>`;
-const current=()=>SLOTS.find(s=>!done.has(s.k)&&!skipped.has(s.k));
-
+// ---------- the Up next card ----------
+const demo=(x)=>LOCAL?` <a class="demo" href="videos/${x.v}.mp4" target="_blank">Demo ▸</a>`:"";
+const exHTML=(x)=>`<div class="ex"><b>${x.n}</b><span class="dose">${x.d}</span><span class="how">${x.c}${demo(x)}</span><span class="nx">Next: ${x.x}</span></div>`;
 function steps(s){
  const [mn,mx]=WEEKS[s.wi].r,ex=W[s.p].halves[s.h].ex,out=[{t:"intro"},{t:"warm"}];
  for(let r=1;r<=mx;r++){ex.forEach((e,i)=>out.push({t:"ex",r,i,e}));if(r<mx)out.push({t:r>=mn?"choice":"rest",r})}
@@ -281,40 +370,40 @@ const el=document.getElementById("next");
 function renderNext(){
  const s=current();
  if(!s){
-  el.dataset.slot="";el.dataset.step="all-done";
-  el.innerHTML=`<div class="nh"><small>All done</small><b>4 weeks complete</b></div><div class="pane"><p>Repeat the 4 weeks using each exercise's next step.</p><button class="done" type="button" data-testid="start-again" data-clear>Clear the tracker and start again</button></div>`;
+  el.dataset.slot="";el.dataset.step="block-done";
+  el.innerHTML=`<div class="nh"><small>${dayMonth(block().start)} to ${dayMonth(addDays(block().start,27))}</small><b>4 weeks complete</b></div><div class="pane"><p>A new block starts today, on the same days. This one stays in the dashboard.</p><button class="done" type="button" data-testid="new-block" data-newblock>Start a new block</button></div>`;
   return;
  }
  const w=WEEKS[s.wi],[mn,mx]=w.r,st=steps(s),n=W[s.p].halves[s.h].ex.length;
  const i=pos.k===s.k?Math.min(pos.i,st.length-1):0,cur=st[i];
  const coolAt=st.length-1;
  el.dataset.slot=s.k;el.dataset.step=STEP[cur.t];
- const state=j=>j<i?"done":j===i?"now":"";
- const skippedRound=r=>cur.t==="cool"&&!st.some((x,j)=>j<i&&x.t==="ex"&&x.r===r);
+ const state=(j)=>j<i?"done":j===i?"now":"";
+ const skippedRound=(r)=>cur.t==="cool"&&!st.some((x,j)=>j<i&&x.t==="ex"&&x.r===r);
  let bar=`<div class="seg w ${state(1)}"><i><b></b></i><span>Warm-up</span></div>`;
  for(let r=1;r<=mx;r++){
-  const idx=st.map((x,j)=>x.t==="ex"&&x.r===r?j:-1).filter(j=>j>=0);
-  const segSt=idx.every(j=>j<i)?"done":idx.includes(i)?"now":"";
-  bar+=`<div class="seg ${s.p} ${segSt}${r>mn?" opt":""}${r>mn&&skippedRound(r)?" skip":""}"><i>${idx.map(j=>`<b class="${j<i?"done":j===i?"now":""}"></b>`).join("")}</i><span>Round ${r}${r>mn?" (opt.)":""}</span></div>`;
-  if(r<mx){const j=st.findIndex(x=>(x.t==="rest"||x.t==="choice")&&x.r===r);bar+=`<div class="seg r ${state(j)}${r>=mn&&skippedRound(r+1)?" skip":""}"><i><b></b></i><span>Rest</span></div>`}
+  const idx=st.map((x,j)=>x.t==="ex"&&x.r===r?j:-1).filter((j)=>j>=0);
+  const segSt=idx.every((j)=>j<i)?"done":idx.includes(i)?"now":"";
+  bar+=`<div class="seg ${s.p} ${segSt}${r>mn?" opt":""}${r>mn&&skippedRound(r)?" skip":""}"><i>${idx.map((j)=>`<b class="${j<i?"done":j===i?"now":""}"></b>`).join("")}</i><span>Round ${r}${r>mn?" (opt.)":""}</span></div>`;
+  if(r<mx){const j=st.findIndex((x)=>(x.t==="rest"||x.t==="choice")&&x.r===r);bar+=`<div class="seg r ${state(j)}${r>=mn&&skippedRound(r+1)?" skip":""}"><i><b></b></i><span>Rest</span></div>`}
  }
  bar+=`<div class="seg cd ${state(coolAt)}"><i><b></b></i><span>Cool-down</span></div>`;
  const nx=st[i+1],nxName=!nx?"":nx.t==="ex"?nx.e.n:nx.t==="cool"?"Cool-down":nx.t==="warm"?"Warm-up":"Rest";
- const go=(j,label,cls="done",back)=>`<button class="${cls}" type="button" data-testid="${cls==="done"?"step-next":"step-cool-down"}" data-go="${j}"${back===undefined?"":` data-back="${back}"`}>${label}</button>`;
+ const go=(j,text,cls="done",back)=>`<button class="${cls}" type="button" data-testid="${cls==="done"?"step-next":"step-cool-down"}" data-go="${j}"${back===undefined?"":` data-back="${back}"`}>${text}</button>`;
  let pane;
  if(cur.t==="intro"){
-  const hf=W[s.p].halves[s.h],prev=SLOTS[SLOTS.indexOf(s)-1];
-  const justDone=prev&&done.has(prev.k)&&prev.wi===s.wi&&prev.di===s.di;
-  pane=`<div class="pane intro ${s.p}">${justDone?`<p class="ok">✓ Half 1 done. This is the second half.</p>`:""}<div class="lbl ${s.p}">${hf.t.replace(/^[^:]*: /,"")} · ${mn===mx?mx:mn+"–"+mx} rounds</div><ul>${hf.ex.map(e=>`<li>${e.n}<span>${e.d}</span></li>`).join("")}</ul>
+  const hf=W[s.p].halves[s.h],slots=blockSlots(),prev=slots[slots.findIndex((x)=>x.k===s.k)-1];
+  const justDone=prev&&done.has(prev.k)&&prev.date===s.date;
+  pane=`<div class="pane intro ${s.p}">${justDone?`<p class="ok">✓ Half 1 done. This is the second half.</p>`:""}<div class="lbl ${s.p}">${hf.t.replace(/^[^:]*: /,"")} · ${mn===mx?mx:mn+"–"+mx} rounds</div><ul>${hf.ex.map((e)=>`<li>${e.n}<span>${e.d}</span></li>`).join("")}</ul>
   ${go(i+1,"Start warm-up")}<button class="back" type="button" data-testid="skip-half" data-skip>Skip this half</button>`;
  }else if(cur.t==="warm"){
-  pane=`<div class="pane w"><div class="lbl w">Warm-up · 3–5 min</div><ul class="wl">${WARM.map(x=>`<li>${x}</li>`).join("")}</ul><p class="cue">Still stiff? Go through it again.</p>
+  pane=`<div class="pane w"><div class="lbl w">Warm-up · 3–5 min</div><ul class="wl">${WARM.map((x)=>`<li>${x}</li>`).join("")}</ul><p class="cue">Still stiff? Go through it again.</p>
   ${go(i+1,"Start round 1")}`;
  }else if(cur.t==="ex"){
   pane=`<div class="pane ${s.p}"><div class="lbl ${s.p}">Round ${cur.r} · exercise ${cur.i+1} of ${n}</div><p class="big">${cur.e.n}</p><p class="dosebig">${cur.e.d}</p><p class="cue">${cur.e.c}${demo(cur.e)}</p>
   ${go(i+1,`Next: ${nxName}`)}`;
  }else if(cur.t==="cool"){
-  pane=`<div class="pane cd"><div class="lbl cd">Cool-down · 2 min</div><ul class="wl">${COOL.map(x=>`<li>${x}</li>`).join("")}</ul>
+  pane=`<div class="pane cd"><div class="lbl cd">Cool-down · 2 min</div><ul class="wl">${COOL.map((x)=>`<li>${x}</li>`).join("")}</ul>
   <button class="done" type="button" data-testid="finish-half" data-fin>Done, finish this half</button>`;
  }else{
   const first=W[s.p].halves[s.h].ex[0].n;
@@ -323,53 +412,127 @@ function renderNext(){
  }
  if(i>0)pane+=`<button class="back" type="button" data-testid="step-back" data-go="${cur.t==="cool"&&pos.b!==undefined?pos.b:i-1}">← Back</button>`;
  pane+=`</div>`;
- el.innerHTML=`<div class="nh"><small>${w.n} · ${DAYS[s.di]} · ${s.h?"afternoon":"morning"}</small><div class="id"><span class="tag ${s.p}">${s.p}</span><b>${W[s.p].name} · Half ${s.h+1}</b><span class="hc">${s.h+1}</span></div></div><div class="bar">${bar}</div>${pane}`;
+ el.innerHTML=`<div class="nh"><small>${w.n} · ${label(s.date)} · ${s.h?"afternoon":"morning"}</small><div class="id"><span class="tag ${s.p}">${s.p}</span><b>${W[s.p].name} · Half ${s.h+1}</b><span class="hc">${s.h+1}</span></div></div><div class="bar">${bar}</div>${pane}`;
 }
-el.addEventListener("click",e=>{
+el.addEventListener("click",(e)=>{
  const b=e.target.closest("button");if(!b)return;
  const s=current();
+ if(b.dataset.newblock!==undefined){pos={};change({op:"block",start:todayIso(),days:block().days});return}
  if(b.dataset.go!==undefined){pos={k:s.k,i:+b.dataset.go,...(b.dataset.back===undefined?{}:{b:+b.dataset.back})};save();renderAll()}
  else if(b.dataset.fin!==undefined){pos={};change({op:"done",k:s.k})}
  else if(b.dataset.skip!==undefined){pos={};change({op:"skipped",k:s.k})}
- else if(b.dataset.clear!==undefined){pos={};change({op:"clear"})}
 });
 
+// ---------- the tracker ----------
 const grid=document.getElementById("grid");
 function renderGrid(){
- const cs=current()||{},cur=cs.k,going=pos.k===cur&&pos.i>0;
- let h='<div class="hd" style="padding-left:14px"></div>'+DAYS.map(d=>`<div class="hd">${d}</div>`).join("");
- WEEKS.forEach((w,wi)=>{
-  const cw=wi===cs.wi?" cw":"";
-  h+=`<div class="wk${cw}${cw?"":" dim"}">${w.n}<small>${w.d}</small></div>`;
-  w.plan.forEach((p,di)=>{
-   const today=wi===cs.wi&&di===cs.di;
-   h+=`<div class="day${cw}"><span class="tag ${p}${today?"":" dim"}" title="${W[p].name}">${p}</span>`+[1,2].map(n=>{
-    const k=`${wi}-${di}-${n}`,on=done.has(k),sk=skipped.has(k);
-    return `<button type="button" class="hole ${p}${on?" on":""}${sk?" skip":""}${k===cur?" cur"+(going?" go":""):""}${!on&&k!==cur?" dim":""}" data-k="${k}" data-testid="slot-${k}" data-current="${k===cur}" data-skipped="${sk}" aria-pressed="${on}" aria-label="${w.n} ${DAYS[di]} workout ${p} ${n===1?"first":"second"} half${sk?", skipped":""}">${n}</button>`
+ const b=block(),slots=blockSlots(),cs=current()||{},cur=cs.k,going=pos.k===cur&&pos.i>0,t=todayIso();
+ grid.style.gridTemplateColumns=`auto repeat(${b.days.length},minmax(0,1fr))`;
+ let h='<div class="hd" style="padding-left:14px"></div>'+b.days.map((d)=>`<div class="hd" data-testid="tracker-day">${d}</div>`).join("");
+ for(let wi=0;wi<4;wi++){
+  const ws=addDays(b.start,7*wi),cw=wi===cs.wi?" cw":"";
+  h+=`<div class="wk${cw}${cw?"":" dim"}" data-testid="tracker-week">Week ${wi+1}<small>${dayMonth(ws)}</small></div>`;
+  b.days.forEach((d)=>{
+   const date=[0,1,2,3,4,5,6].map((i)=>addDays(ws,i)).find((x)=>weekday(x)===d);
+   const two=slots.filter((s)=>s.date===date);
+   if(!two.length){h+=`<div class="day${cw}"></div>`;return}
+   const p=two[0].p,isToday=cs.date===date;
+   h+=`<div class="day${cw}"><span class="tag ${p}${isToday?"":" dim"}" title="${W[p].name}" data-testid="tracker-workout-${date}">${p}</span>`+two.map((s)=>{
+    const st=stateOf(s),on=st==="done";
+    return `<button type="button" class="hole ${p}${on?" on":""}${st==="skipped"?" skip":""}${st==="missed"?" miss":""}${s.k===cur?" cur"+(going?" go":""):""}${st==="upcoming"&&s.k!==cur?" dim":""}" data-k="${s.k}" data-testid="slot-${s.k}" data-state="${st}" data-current="${s.k===cur}" aria-pressed="${on}" aria-label="${label(date)} workout ${p} ${s.h?"second":"first"} half, ${st}"${s.date>t?" disabled":""}>${s.h+1}</button>`;
    }).join("")+`</div>`;
   });
- });
+ }
  grid.innerHTML=h;
- const n=SLOTS.filter(s=>done.has(s.k)).length;
- document.getElementById("prog").innerHTML=`<span data-testid="tracker-count">${n} of 24 halves done</span><button type="button" data-testid="clear-tracker" id="reset">Clear tracker</button><i><s style="width:${n/24*100}%"></s></i>`;
- document.getElementById("reset").onclick=function(){
-  if(this.dataset.armed){pos={};change({op:"clear"})}
-  else{this.dataset.armed="1";this.textContent="Tap again to clear everything";setTimeout(()=>{if(this.isConnected){this.textContent="Clear tracker";delete this.dataset.armed}},3000)}
- };
+ const n=slots.filter((s)=>done.has(s.k)).length;
+ document.getElementById("prog").innerHTML=`<span data-testid="tracker-count">${n} of ${slots.length} halves done</span><i><s style="width:${n/slots.length*100}%"></s></i>`;
 }
-grid.addEventListener("click",e=>{
- const b=e.target.closest(".hole");if(!b)return;
+grid.addEventListener("click",(e)=>{
+ const b=e.target.closest(".hole");if(!b||b.disabled)return;
  const k=b.dataset.k;
  change({op:skipped.has(k)?"unskipped":done.has(k)?"undone":"done",k});
- const nb=grid.querySelector(`[data-k="${k}"]`);if(nb)nb.focus();
+ grid.querySelector(`[data-k="${k}"]`)?.focus();
 });
-function renderAll(){renderNext();renderGrid();renderSync()}
-document.getElementById("workouts").innerHTML=["A","B"].map(k=>{
+
+// ---------- settings and dashboard ----------
+const plan=document.getElementById("plan"),view=document.getElementById("view");
+let month=null;
+function renderSettings(){
+ const b=block();
+ view.innerHTML=`<section class="band"><div class="wrap view" data-testid="settings"><h2>Settings</h2>
+  <fieldset><legend>Workout days</legend>${WEEKDAYS.map((d)=>`<label class="chk"><input type="checkbox" id="weekday-${d}" data-testid="weekday-${d}" value="${d}"${b.days.includes(d)?" checked":""}>${d}</label>`).join("")}</fieldset>
+  <label class="field">This block starts on<input type="date" id="start-date" data-testid="start-date" value="${b.start}"></label>
+  <p class="err" data-testid="settings-error" role="alert"></p>
+  <div class="row2"><button class="done" type="button" data-testid="save-settings" data-save>Save</button><button class="done alt" type="button" data-testid="back-to-plan" data-back-to-plan>Back</button></div>
+ </div></section>`;
+}
+function renderDashboard(){
+ const t=todayIso(),all=schedule(blocks),byDate=new Map();
+ all.forEach((s)=>{if(!byDate.has(s.date))byDate.set(s.date,[]);byDate.get(s.date).push(s)});
+ let streak=0;
+ for(const d of [...byDate.keys()].filter((x)=>x<=t).sort().reverse()){
+  const both=byDate.get(d).every((s)=>done.has(s.k));
+  if(d===t&&!both)continue;
+  if(!both)break;
+  streak++;
+ }
+ month??=t.slice(0,7);
+ const [y,m]=month.split("-").map(Number),lead=(new Date(y,m-1,1).getDay()+6)%7,count=new Date(y,m,0).getDate();
+ let cells=WEEKDAYS.map((d)=>`<div class="wd">${d}</div>`).join("")+"<div></div>".repeat(lead);
+ for(let d=1;d<=count;d++){
+  const date=`${y}-${pad(m)}-${pad(d)}`,two=byDate.get(date);
+  cells+=`<div class="cday${date===t?" today":""}" data-testid="day-${date}"${two?` data-halves="${two.map(stateOf).join(" ")}"`:""}><span>${d}</span>${two?`<span class="dots">${two.map((s)=>`<i class="${stateOf(s)}"></i>`).join("")}</span>`:""}</div>`;
+ }
+ const weeks=blocks.flatMap((b,bi)=>{
+  const end=bi+1<blocks.length?addDays(blocks[bi+1].start,-1):addDays(b.start,27);
+  return [0,1,2,3].map((wi)=>addDays(b.start,7*wi)).filter((ws)=>ws<=t&&ws<=end).map((ws)=>{
+   const sl=all.filter((s)=>s.block===bi&&s.date>=ws&&s.date<=addDays(ws,6));
+   return {ws,n:sl.filter((s)=>done.has(s.k)).length,of:sl.length};
+  });
+ });
+ view.innerHTML=`<section class="band"><div class="wrap view" data-testid="dashboard"><h2>Dashboard</h2>
+  <p class="streak" data-testid="streak">${streak} workout day${streak===1?"":"s"} in a row</p>
+  <div class="cal"><div class="calhead"><button type="button" data-testid="month-prev" data-month="-1" aria-label="Previous month">‹</button><b data-testid="calendar-month">${MONTHS[m-1]} ${y}</b><button type="button" data-testid="month-next" data-month="1" aria-label="Next month">›</button></div><div class="cgrid">${cells}</div></div>
+  <div class="weeks">${weeks.map((w)=>`<div class="wrow" data-testid="week-${w.ws}"><span>Week of ${withYear(w.ws)}</span><b>${w.n} of ${w.of} halves done</b><i><s style="width:${w.of?w.n/w.of*100:0}%"></s></i></div>`).join("")}</div>
+  <button class="done alt" type="button" data-testid="back-to-plan" data-back-to-plan style="max-width:220px">Back</button>
+ </div></section>`;
+}
+const route=()=>location.hash.slice(1);
+function show(){
+ const r=route();
+ plan.hidden=r==="settings"||r==="dashboard";
+ if(r==="settings")renderSettings();
+ else if(r==="dashboard")renderDashboard();
+ else view.innerHTML="";
+}
+plan.addEventListener("click",(e)=>{const v=e.target.closest("[data-view]")?.dataset.view;if(v){month=null;location.hash=v}});
+view.addEventListener("click",(e)=>{
+ const b=e.target.closest("button");if(!b)return;
+ if(b.dataset.backToPlan!==undefined)location.hash="";
+ else if(b.dataset.month){const [y,m]=month.split("-").map(Number);month=iso(new Date(y,m-1+Number(b.dataset.month),1)).slice(0,7);renderDashboard()}
+ else if(b.dataset.save!==undefined){
+  const days=WEEKDAYS.filter((d)=>view.querySelector(`#weekday-${d}`).checked);
+  if(!days.length){view.querySelector("[data-testid=settings-error]").textContent="Pick at least one workout day.";return}
+  const start=view.querySelector("#start-date").value;
+  pos={};
+  change({op:"settings",start:DATE.test(start)?start:block().start,days});
+  location.hash="";
+ }
+});
+addEventListener("hashchange",show);
+
+function renderAll(){
+ renderNext();renderGrid();renderSync();
+ document.getElementById("days-line").textContent=`${block().days.join(" · ")}. One half in the morning, one in the afternoon.`;
+ if(route()==="dashboard")renderDashboard();
+}
+document.getElementById("workouts").innerHTML=["A","B"].map((k)=>{
  const w=W[k];
  return `<div class="wo ${k}"><h3><span class="tag ${k}" style="margin-right:8px">${k}</span>${w.name}</h3>`+
- w.halves.map(s=>`<div class="half"><h4>${s.t}</h4>`+s.ex.map(exHTML).join("")+`</div>`).join("")+`</div>`;
+ w.halves.map((s)=>`<div class="half"><h4>${s.t}</h4>`+s.ex.map(exHTML).join("")+`</div>`).join("")+`</div>`;
 }).join("");
 renderAll();
+show();
 flush();
 }
 </script>
