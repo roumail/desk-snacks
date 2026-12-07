@@ -20,7 +20,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  LIVE_URL: https://roumail.github.io/desk-snacks/
+  LIVE_URL: https://www.rohailtaimour.com/desk-snacks/
 
 jobs:
   deploy:
