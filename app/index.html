@@ -124,6 +124,9 @@ button.done.alt{background:none!important;border:2px solid var(--ink);color:var(
 .links{display:flex;gap:8px}
 .links button,.view .alt2{background:var(--card);border:1px solid var(--line);color:var(--ink);border-radius:8px;min-height:44px;padding:8px 14px;font:600 15px Inter,sans-serif;cursor:pointer}
 .view h2{font-size:28px;margin-bottom:16px}
+.ver{font:500 14px Inter,sans-serif;color:var(--mute);letter-spacing:0;vertical-align:middle}
+.vrow .miss{font-size:14px;color:var(--mute);margin-left:auto}
+.vrow button:disabled,.watch:disabled{opacity:.45;cursor:default}
 .vh{font-size:16px;margin:18px 0 4px;color:var(--mute);font-family:Inter,sans-serif;font-weight:600}
 .view fieldset{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:0 0 16px;display:flex;flex-wrap:wrap;gap:4px 14px}
 .view legend{font-weight:600;padding:0 6px}
@@ -167,7 +170,7 @@ button.done.alt{background:none!important;border:2px solid var(--ink);color:var(
 
 <div id="plan">
 <section class="band"><div class="wrap">
-  <div class="head"><h1>Desk Snacks</h1><nav class="links"><button type="button" data-testid="open-videos" data-view="videos">Videos</button><button type="button" data-testid="open-dashboard" data-view="dashboard">Dashboard</button><button type="button" data-testid="open-settings" data-view="settings">Settings</button></nav></div>
+  <div class="head"><h1>Desk Snacks <small class="ver" data-testid="app-version">dev</small></h1><nav class="links"><button type="button" data-testid="open-videos" data-view="videos">Videos</button><button type="button" data-testid="open-dashboard" data-view="dashboard">Dashboard</button><button type="button" data-testid="open-settings" data-view="settings">Settings</button></nav></div>
   <p class="sub" id="days-line"></p>
   <p class="sub" style="margin-top:4px;font-size:14px">5 kg + 10 kg dumbbells · chair · mat</p>
   <div class="sync" id="sync" data-testid="sync-status"></div>
@@ -420,7 +423,7 @@ function renderNext(){
   ${go(i+1,"Start round 1")}`;
  }else if(cur.t==="ex"){
   pane=`<div class="pane ${s.p}"><div class="lbl ${s.p}">Round ${cur.r} · exercise ${cur.i+1} of ${n}</div><p class="big">${cur.e.n}</p><p class="dosebig">${cur.e.d}</p><p class="cue">${cur.e.c}</p>
-  ${go(i+1,`Next: ${nxName}`)}<button class="watch" type="button" data-testid="watch-demo" data-watch="${cur.e.v}">Watch demo</button>`;
+  ${go(i+1,`Next: ${nxName}`)}<button class="watch" type="button" data-testid="watch-demo" data-watch="${cur.e.v}"${missing(cur.e.v)?" disabled":""}>${missing(cur.e.v)?"No demo on the shelf":"Watch demo"}</button>`;
  }else if(cur.t==="cool"){
   pane=`<div class="pane cd"><div class="lbl cd">Cool-down · 2 min</div><ul class="wl">${COOL.map((x)=>`<li>${x}</li>`).join("")}</ul>
   <button class="done" type="button" data-testid="finish-half" data-fin>Done, finish this half</button>`;
@@ -478,6 +481,8 @@ grid.addEventListener("click",(e)=>{
 const EXERCISES=Object.values(W).flatMap((w)=>w.halves.flatMap((h)=>h.ex));
 const GOOGLE_KEPT="desk-snacks-google",FILES="https://www.googleapis.com/drive/v3/files";
 let googleSetUp=null,gsi=null,reader=null,player=null,shelfFiles=null,playing=0;
+let onShelf=null; // the clips on the shelf, once it has been read
+const missing=(clip)=>onShelf!==null&&!onShelf.has(clip);
 let gToken=null;try{gToken=JSON.parse(sessionStorage.getItem(GOOGLE_KEPT))}catch(e){}
 async function googleConfig(){
  if(googleSetUp===null){
@@ -536,7 +541,12 @@ async function playVideo(clip){
   if(!config)throw new Error("Videos aren’t set up on this site yet.");
   if(!signedIn()){await loadGsi();await signIn(config.clientId)}
   const shelf=await (reader??=import("./vendor/shelfvideo-1.0.0/shelfvideo.js"));
-  shelfFiles??=await listShelf();
+  if(!shelfFiles){
+   shelfFiles=await listShelf();
+   onShelf=new Set(shelfFiles.filter((f)=>shelf.isContainer(f.name)).map((f)=>shelf.titleOf(f.name)));
+   renderAll();
+   if(route()==="videos")renderVideos();
+  }
   const file=shelfFiles.find((f)=>shelf.isContainer(f.name)&&shelf.titleOf(f.name)===clip);
   if(!file)throw new Error(`No video for ${ex.n} on the shelf yet.`);
   player??=shelf.attach(demoVideo);
@@ -604,7 +614,7 @@ async function renderVideos(){
  const config=await googleConfig();
  if(route()!=="videos")return;
  const list=Object.values(W).map((w)=>w.halves.map((h)=>`<h3 class="vh">${w.name} · ${h.t.replace(/^[^:]*: /,"")}</h3>`
-  +h.ex.map((x)=>`<div class="vrow" data-testid="video-row"><span>${x.n}</span><button type="button" data-testid="play-${x.v}" data-play="${x.v}">Play</button></div>`).join("")).join("")).join("");
+  +h.ex.map((x)=>`<div class="vrow" data-testid="video-row" data-missing="${missing(x.v)}"><span>${x.n}</span>${missing(x.v)?`<span class="miss">Not on the shelf</span>`:""}<button type="button" data-testid="play-${x.v}" data-play="${x.v}"${missing(x.v)?" disabled":""}>Play</button></div>`).join("")).join("")).join("");
  view.innerHTML=`<section class="band"><div class="wrap view" data-testid="videos"><h2>Videos</h2>
   ${config?list:"<p>Videos aren’t set up on this site yet.</p>"}
   <button class="done alt" type="button" data-testid="back-to-plan" data-back-to-plan style="max-width:220px;margin-top:20px">Back</button>
@@ -648,6 +658,9 @@ document.getElementById("workouts").innerHTML=["A","B"].map((k)=>{
 renderAll();
 show();
 flush();
+fetch("version.json",{cache:"no-cache"}).then((r)=>r.ok?r.json():null).then((v)=>{
+ if(typeof v?.version==="string")document.querySelector("[data-testid=app-version]").textContent=v.version;
+}).catch(()=>{});
 // Ready before the first Play, so Google's sign-in opens within the tap.
 googleConfig().then((c)=>c&&loadGsi()).catch(()=>{});
 }
