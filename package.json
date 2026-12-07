@@ -1,0 +1,16 @@
+{
+  "name": "desk-snacks",
+  "private": true,
+  "type": "module",
+  "description": "One-page home strength program with a tracker synced through a git branch. Dev deps are CI-only; app/ has no build step.",
+  "engines": { "node": "26.13.1" },
+  "scripts": {
+    "lint": "eslint e2e",
+    "test:e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.1",
+    "eslint": "10.15.0",
+    "eslint-plugin-playwright": "2.12.2"
+  }
+}
