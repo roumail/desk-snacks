@@ -51,7 +51,7 @@ test.describe('Feature: Make-ups', () => {
     });
   });
 
-  test.fixme('Scenario: missed halves from earlier weeks are still offered, as their own week prescribes', async ({ page, seed }) => {
+  test('Scenario: missed halves from earlier weeks are still offered, as their own week prescribes', async ({ page, seed }) => {
     await test.step('Given the first week was missed, Mon 14 Dec was done, and it is Tue 15 Dec', async () => {
       await today(page, '2026-12-15');
       await seed.ticks(['2026-12-14-1', '2026-12-14-2']);
@@ -79,7 +79,7 @@ test.describe('Feature: Make-ups', () => {
     });
   });
 
-  test.fixme('Scenario: once today’s halves are done, the card offers the oldest missed half', async ({ page, seed }) => {
+  test('Scenario: once today’s halves are done, the card offers the oldest missed half', async ({ page, seed }) => {
     await test.step('Given Mon 7 Dec was missed, both halves of Thu 10 Dec are done, and it is Thu 10 Dec', async () => {
       await today(page, '2026-12-10');
       await seed.ticks(['2026-12-10-1', '2026-12-10-2']);
@@ -93,7 +93,7 @@ test.describe('Feature: Make-ups', () => {
     });
   });
 
-  test.fixme('Scenario: a half missed at the end of one week is offered in the next, after that day’s halves', async ({ page, seed }) => {
+  test('Scenario: a half missed at the end of one week is offered in the next, after that day’s halves', async ({ page, seed }) => {
     await test.step('Given Fri 11 Dec, half 2 was missed, the rest up to Mon 14 Dec is done, and it is Mon 14 Dec', async () => {
       await today(page, '2026-12-14');
       await seed.ticks(['2026-12-07-1', '2026-12-07-2', '2026-12-10-1', '2026-12-10-2', '2026-12-11-1', '2026-12-14-1', '2026-12-14-2']);

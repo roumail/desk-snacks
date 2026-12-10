@@ -283,12 +283,13 @@ const block=()=>blocks[blocks.length-1];
 const blockSlots=()=>schedule([block()]);
 const stateOf=(s)=>done.has(s.k)?"done":madeUp[s.k]?"madeup":skipped.has(s.k)?"skipped":s.date<todayIso()?"missed":"upcoming";
 const counts=(s)=>done.has(s.k)||Boolean(madeUp[s.k]);
-// On a day off, this week's oldest missed half, to make up; otherwise the next half.
+// One queue: today's halves, then the block's oldest missed half to make up, then the next half.
 function current(){
  const t=todayIso(),b=block(),slots=blockSlots();
- if(t>=b.start&&t<=addDays(b.start,27)&&!b.days.includes(weekday(t))){
-  const weekStart=addDays(b.start,7*Math.floor(daysBetween(b.start,t)/7));
-  const missed=slots.find((s)=>s.date>=weekStart&&stateOf(s)==="missed");
+ const todays=slots.find((s)=>s.date===t&&stateOf(s)==="upcoming");
+ if(todays)return todays;
+ if(t<=addDays(b.start,27)){
+  const missed=slots.find((s)=>stateOf(s)==="missed");
   if(missed)return {...missed,makeup:true};
  }
  return slots.find((s)=>stateOf(s)==="upcoming");
