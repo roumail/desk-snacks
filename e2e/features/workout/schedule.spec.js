@@ -1,6 +1,7 @@
 // Feature: every half has a date. A block is 4 weeks of the chosen workout days
 // from its start date (settings.spec.js); its workouts alternate A and B. A half
-// not done or skipped by the end of its day is missed: no making it up.
+// not done or skipped by the end of its day is missed, and owed until the block
+// ends (make-ups.spec.js).
 import { test, expect, goto, card, slot, today } from '../../support.js';
 
 const BLOCK_1 = ['07', '10', '11', '14', '17', '18', '21', '24', '25', '28', '31'].map((d) => `2026-12-${d}`).concat('2027-01-01')

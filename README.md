@@ -13,8 +13,9 @@ on a laptop and a phone.
 | **Workout A / B** | The two workouts. Each has a first and a second half. |
 | **Block** | 4 weeks of the chosen workout days from a start date; its workouts alternate A and B, and its rounds per week are 1–2, 2, 2 and 2–3. The first block is Mon, Thu and Fri from 7 Dec 2026. |
 | **Slot** | One half on one date, such as Mon 7 Dec, half 1. Its key is `<date>-<half>`: `2026-12-07-1`. |
-| **Missed** | A half neither done nor skipped by the end of its day. The card moves on: there's no making it up. |
-| **Up next card** | The card that walks through the first slot of the block neither done, skipped nor missed, one step at a time. |
+| **Missed** | A half neither done nor skipped by the end of its day. It stays owed until the block ends, and the card offers it to make up. |
+| **Made up** | A missed half done on a later day. It counts as done in the totals, but not for the streak. |
+| **Up next card** | The card that walks through the next half to do, one step at a time: today's halves first, then the block's oldest missed half, then the next upcoming one. |
 | **Tracker** | The current block as a grid: a row per week, a column per workout day, a circle per half. Circles up to today can be tapped to fix a mistake. |
 | **Settings** | The workout days and the start date of the current block. |
 | **Dashboard** | The workouts done, over every block: a streak, a calendar and weekly totals. |
