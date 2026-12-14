@@ -179,7 +179,7 @@ test.describe('Feature: Make-ups', () => {
     await test.step('Then one commit records it', async () => {
       await expect(page.getByTestId('sync-status')).toHaveAttribute('data-sync', 'synced');
       expect(github.commits()).toEqual([{
-        message: 'Made up: Mon 7 Dec, half 1, on Sat 12 Dec', done: [], skipped: [], blocks: [FIRST_BLOCK], madeUp: { '2026-12-07-1': '2026-12-12' },
+        message: 'Made up: Mon 7 Dec, half 1, on Sat 12 Dec, in 00:00', done: [], skipped: [], blocks: [FIRST_BLOCK], madeUp: { '2026-12-07-1': '2026-12-12' }, times: { '2026-12-07-1': 0 },
       }]);
     });
   });
