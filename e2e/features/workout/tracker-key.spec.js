@@ -1,8 +1,8 @@
-// Feature: the tracker explains itself. Green means done, for both workouts;
-// the letter alone says which workout it is, in a plain colour, so no colour
+// Feature: the tracker explains itself, and colours mean one thing. Green means
+// done, on the tracker, the card and the dashboard; the letter alone says which workout it is, in a plain colour, so no colour
 // has two meanings and red never marks something done. Missed stays grey: it is
 // still owed, not an error. A key under the tracker shows every kind of circle.
-import { test, expect, goto, slot, today } from '../../support.js';
+import { test, expect, goto, card, next, slot, today } from '../../support.js';
 
 const GREEN = 'rgb(29, 107, 87)'; // --grn on a light page
 
@@ -92,6 +92,53 @@ test.describe('Feature: Tracker key and colours', () => {
     await test.step('Then the key is there, and the page scrolls only up and down', async () => {
       await expect(page.getByTestId('tracker-key')).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    });
+  });
+
+  test.fixme('Scenario: the card looks the same for both workouts', async ({ page, seed }) => {
+    const nextColour = () => next(page).evaluate((el) => getComputedStyle(el).backgroundColor);
+    let workoutA;
+    await test.step('Given I am at the first exercise of Mon 7 Dec, Workout A', async () => {
+      await today(page, '2026-12-07');
+      await seed.place('2026-12-07-1', 2);
+      await goto(page);
+      await expect(card(page)).toContainText('Workout A');
+      await expect(card(page)).toHaveAttribute('data-step', 'exercise');
+      workoutA = await nextColour();
+    });
+    await test.step('When I get to the first exercise of Thu 10 Dec, Workout B', async () => {
+      await today(page, '2026-12-10');
+      await page.reload();
+      await expect(card(page)).toContainText('Workout B');
+      await next(page).click();
+      await next(page).click();
+      await expect(card(page)).toHaveAttribute('data-step', 'exercise');
+    });
+    await test.step('Then its button has the same colour, and not the green of done', async () => {
+      expect(await nextColour()).toBe(workoutA);
+      expect(workoutA).not.toBe(GREEN);
+    });
+  });
+
+  test.fixme('Scenario: the steps I finished are green on the card, and a round I left out isn’t', async ({ page, seed }) => {
+    const part = (name) => page.getByTestId('step-bar').locator('[data-part]').filter({ hasText: name }).locator('b').first();
+    await test.step('Given I am resting after round 1 of Mon 7 Dec, half 1', async () => {
+      await today(page, '2026-12-07');
+      await seed.place('2026-12-07-1', 4);
+      await goto(page);
+    });
+    await test.step('Then the warm-up and round 1 are green, and round 2 isn’t', async () => {
+      await expect(part('Warm-up')).toHaveCSS('background-color', GREEN);
+      await expect(part('Round 1')).toHaveCSS('background-color', GREEN);
+      await expect(part('Round 2')).not.toHaveCSS('background-color', GREEN);
+    });
+    await test.step('When I cool down instead of doing round 2', async () => {
+      await page.getByTestId('step-cool-down').click();
+    });
+    await test.step('Then round 2 still isn’t green', async () => {
+      await expect(card(page)).toHaveAttribute('data-step', 'cool');
+      await expect(part('Round 1')).toHaveCSS('background-color', GREEN);
+      await expect(part('Round 2')).not.toHaveCSS('background-color', GREEN);
     });
   });
 
