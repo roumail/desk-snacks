@@ -62,7 +62,7 @@ test.describe('Feature: Summary of a finished half', () => {
     await test.step('Then it is committed, and the summary is still there', async () => {
       await expect(page.getByTestId('sync-status')).toHaveAttribute('data-sync', 'synced');
       expect(github.commits()).toEqual([{
-        message: 'Done: Mon 7 Dec, half 1, in 12:34', done: ['2026-12-07-1'], skipped: [], blocks: [FIRST_BLOCK], times: { '2026-12-07-1': 754 },
+        message: 'Done: Mon 7 Dec, half 1, in 12:34', done: ['2026-12-07-1'], skipped: [], blocks: [FIRST_BLOCK], times: { '2026-12-07-1': 754 }, steps: { '2026-12-07-1': { warm: 754 } },
       }]);
       await expect(card(page)).toHaveAttribute('data-step', 'summary');
     });

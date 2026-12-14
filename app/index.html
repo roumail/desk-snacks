@@ -98,6 +98,8 @@ button.done.alt{background:none!important;border:2px solid var(--ink);color:var(
 .ex .nx{grid-column:1/-1;font-size:13px;color:var(--mute)}
 :root{--warm:light-dark(#a8620d,#f0b453);--warm2:light-dark(#fbf0df,#33260f);--cool:light-dark(#2f5fa8,#7fa8ea);--cool2:light-dark(#e6eefa,#17233a)}
 @media(max-width:480px){.bar{padding:12px 12px 0}.seg span{font-size:11px}}
+.splits{list-style:none;padding:0;margin:0 0 14px;color:var(--mute);font-variant-numeric:tabular-nums}
+.splits li{padding:4px 0}.splits [data-longest=true]{color:var(--ink);font-weight:600}
 .nh .clk{float:right;font:600 14px Inter,sans-serif;font-variant-numeric:tabular-nums;opacity:.75}
 .nh .id{display:flex;align-items:center;gap:8px;margin-top:2px}
 .nh .id .tag{width:30px;height:30px;font-size:17px}
@@ -257,7 +259,7 @@ function schedule(list,cut=true){
  });
 }
 
-const KEY="desk-snacks-v1",SKEY="desk-snacks-skipped",BKEY="desk-snacks-blocks",MKEY="desk-snacks-madeup",TIMES_KEY="desk-snacks-times",PKEY="desk-snacks-pos",TKEY="desk-snacks-token",QKEY="desk-snacks-pending";
+const KEY="desk-snacks-v1",SKEY="desk-snacks-skipped",BKEY="desk-snacks-blocks",MKEY="desk-snacks-madeup",TIMES_KEY="desk-snacks-times",SPLITS_KEY="desk-snacks-steps",PKEY="desk-snacks-pos",TKEY="desk-snacks-token",QKEY="desk-snacks-pending";
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k)||"null")||d}catch(e){return d}};
 const validBlocks=(a)=>Array.isArray(a)&&a.length>0&&a.every((b)=>DATE.test(b?.start)&&Array.isArray(b.days)&&b.days.length>0&&b.days.every((d)=>WEEKDAYS.includes(d)));
 const ordered=(b)=>({start:b.start,days:WEEKDAYS.filter((d)=>b.days.includes(d))});
@@ -272,6 +274,12 @@ let madeUp=validMadeUp(load(MKEY,{}));
 const validTimes=(o)=>Object.fromEntries(Object.entries(o&&typeof o==="object"?o:{}).filter(([k,n])=>SLOT.test(k)&&Number.isInteger(n)&&n>=0).sort());
 const mmss=(n)=>`${pad(Math.floor(n/60))}:${pad(n%60)}`;
 let times=validTimes(load(TIMES_KEY,{}));
+// That time split by step: the half's key -> {step key -> seconds}; steps of no time are left out.
+const STEP_KEY=/^(warm|cool|rest-[12]|[123]-[12])$/;
+const validSplits=(o)=>Object.fromEntries(Object.entries(o&&typeof o==="object"?o:{}).filter(([k])=>SLOT.test(k))
+ .map(([k,t])=>[k,Object.fromEntries(Object.entries(t&&typeof t==="object"?t:{}).filter(([x,n])=>STEP_KEY.test(x)&&Number.isInteger(n)&&n>0))])
+ .filter(([,t])=>Object.keys(t).length).sort(([a],[b])=>a<b?-1:1));
+let splits=validSplits(load(SPLITS_KEY,{}));
 let pos=load(PKEY,{}),pending=load(QKEY,[]);
 let token=null;try{token=localStorage.getItem(TKEY)}catch(e){}
 const sorted=(set)=>[...set].sort();
@@ -280,6 +288,7 @@ const save=()=>{try{
  localStorage.setItem(SKEY,JSON.stringify(sorted(skipped)));
  localStorage.setItem(MKEY,JSON.stringify(madeUp));
  localStorage.setItem(TIMES_KEY,JSON.stringify(times));
+ localStorage.setItem(SPLITS_KEY,JSON.stringify(splits));
  localStorage.setItem(BKEY,JSON.stringify(blocks));
  localStorage.setItem(PKEY,JSON.stringify(pos));
  localStorage.setItem(QKEY,JSON.stringify(pending));
@@ -302,7 +311,7 @@ function current(){
 }
 
 // Every change is an op, so it can be replayed on the branch's latest state.
-const snapshot=(st)=>JSON.stringify([sorted(st.done),sorted(st.skipped),st.blocks,Object.entries(st.madeUp).sort(),Object.entries(st.times).sort()]);
+const snapshot=(st)=>JSON.stringify([sorted(st.done),sorted(st.skipped),st.blocks,Object.entries(st.madeUp).sort(),Object.entries(st.times).sort(),st.splits]);
 function apply(st,op){
  const before=snapshot(st);
  if(op.op==="done"){st.done.add(op.k);st.skipped.delete(op.k)}
@@ -313,9 +322,16 @@ function apply(st,op){
  else if(op.op==="unmadeup"){const {[op.k]:_gone,...rest}=st.madeUp;st.madeUp=rest}
  else if(op.op==="settings")st.blocks=[...st.blocks.slice(0,-1),{start:op.start,days:op.days}];
  else if(op.op==="block")st.blocks=[...st.blocks,{start:op.start,days:op.days}];
- // A half keeps the first time saved for it, until it is no longer done.
- if(op.op==="done"||op.op==="madeup"){if(op.s!==undefined)st.times=validTimes({[op.k]:op.s,...st.times})}
- else if(op.k){const {[op.k]:_gone,...rest}=st.times;st.times=rest}
+ // A half keeps the first time saved for it, with its steps, until it is no longer done.
+ if(op.op==="done"||op.op==="madeup"){
+  if(op.s!==undefined&&st.times[op.k]===undefined){
+   st.times=validTimes({...st.times,[op.k]:op.s});
+   st.splits=validSplits({...st.splits,[op.k]:op.t});
+  }
+ }else if(op.k){
+  const {[op.k]:_time,...restTimes}=st.times,{[op.k]:_split,...restSplits}=st.splits;
+  st.times=restTimes;st.splits=restSplits;
+ }
  return snapshot(st)!==before;
 }
 const halfLabel=(k)=>`${label(k.slice(0,10))}, half ${k.slice(11)}`;
@@ -326,9 +342,9 @@ const message=(op)=>op.op==="madeup"?`Made up: ${halfLabel(op.k)}, on ${label(op
  :op.op==="block"?`New block from ${withYear(op.start)}`
  :`${{done:"Done",undone:"Undone",skipped:"Skipped",unskipped:"Unskipped"}[op.op]}: ${halfLabel(op.k)}${took(op)}`;
 function change(op){
- const st={done,skipped,blocks,madeUp,times};
+ const st={done,skipped,blocks,madeUp,times,splits};
  apply(st,op);
- ({done,skipped,blocks,madeUp,times}=st);
+ ({done,skipped,blocks,madeUp,times,splits}=st);
  if(token)pending.push(op);
  save();renderAll();
  flush();
@@ -350,12 +366,13 @@ async function readBranch(){
  const j=await res.json(),p=JSON.parse(atob(j.content.replace(/\s/g,"")));
  const raw=[...(Array.isArray(p.done)?p.done:[]),...(Array.isArray(p.skipped)?p.skipped:[])];
  const keys=(a)=>new Set((Array.isArray(a)?a:[]).filter((k)=>typeof k==="string").map(dated).filter((k)=>SLOT.test(k)));
- return {done:keys(p.done),skipped:keys(p.skipped),blocks:validBlocks(p.blocks)?p.blocks.map(ordered):[FIRST_BLOCK],madeUp:validMadeUp(p.madeUp),times:validTimes(p.times),sha:j.sha,
+ return {done:keys(p.done),skipped:keys(p.skipped),blocks:validBlocks(p.blocks)?p.blocks.map(ordered):[FIRST_BLOCK],madeUp:validMadeUp(p.madeUp),times:validTimes(p.times),splits:validSplits(p.steps),sha:j.sha,
   stale:!validBlocks(p.blocks)||raw.some((k)=>OLD.test(k))};
 }
 const content=(st)=>btoa(JSON.stringify({done:sorted(st.done),skipped:sorted(st.skipped),blocks:st.blocks,
  ...(Object.keys(st.madeUp).length?{madeUp:st.madeUp}:{}),
- ...(Object.keys(st.times).length?{times:st.times}:{})})+"\n");
+ ...(Object.keys(st.times).length?{times:st.times}:{}),
+ ...(Object.keys(st.splits).length?{steps:st.splits}:{})})+"\n");
 async function write(st,sha,msg){
  const res=await call("PUT",{message:msg,branch:"progress",sha,content:content(st)});
  if(res.status===409)return null;
@@ -373,7 +390,7 @@ async function flush(){
    branch={...branch,sha,stale:false};
   }
   while(pending.length){
-   const op=pending[0],next={done:new Set(branch.done),skipped:new Set(branch.skipped),blocks:branch.blocks,madeUp:branch.madeUp,times:branch.times};
+   const op=pending[0],next={done:new Set(branch.done),skipped:new Set(branch.skipped),blocks:branch.blocks,madeUp:branch.madeUp,times:branch.times,splits:branch.splits};
    if(apply(next,op)){
     const sha=await write(next,branch.sha,message(op));
     if(!sha){if(++conflicts<3){branch=await readBranch();continue}throw "unsynced"}
@@ -381,7 +398,7 @@ async function flush(){
    }
    pending.shift();save();
   }
-  ({done,skipped,blocks,madeUp,times}=branch);sync="synced";
+  ({done,skipped,blocks,madeUp,times,splits}=branch);sync="synced";
  }catch(e){
   sync=e==="rejected"?"rejected":"unsynced";
   if(sync==="rejected")askToken=true;
@@ -408,9 +425,9 @@ syncEl.addEventListener("click",(e)=>{
   token=t;try{localStorage.setItem(TKEY,t)}catch(e){}
   askToken=false;
   // Ticks made on this device so far are added to the branch; ones already there change nothing.
-  sorted(done).forEach((k)=>pending.push({op:"done",k,s:times[k]}));
+  sorted(done).forEach((k)=>pending.push({op:"done",k,s:times[k],t:splits[k]}));
   sorted(skipped).forEach((k)=>pending.push({op:"skipped",k}));
-  Object.entries(madeUp).forEach(([k,on])=>pending.push({op:"madeup",k,on,s:times[k]}));
+  Object.entries(madeUp).forEach(([k,on])=>pending.push({op:"madeup",k,on,s:times[k],t:splits[k]}));
   save();flush();
  }
 });
@@ -427,16 +444,36 @@ const STEP={intro:"intro",warm:"warm",ex:"exercise",rest:"rest",choice:"choice",
 const el=document.getElementById("next");
 // Seconds since the half in progress was started, if that was today.
 const elapsed=()=>pos.at&&iso(new Date(pos.at))===todayIso()?Math.max(0,Math.floor((Date.now()-pos.at)/1000)):undefined;
+const stepKey=(x)=>x.t==="ex"?`${x.r}-${x.i+1}`:x.t==="rest"||x.t==="choice"?`rest-${x.r}`:x.t;
+// Leaving the step at pos.i: its time is added to those so far. pos.from is when it was shown, in seconds from the start.
+function stepDone(s){
+ const n=elapsed();if(n===undefined)return {};
+ const key=stepKey(steps(s)[pos.i]),t=pos.t??{};
+ return {from:n,t:{...t,[key]:(t[key]??0)+Math.max(0,n-(pos.from??0))}};
+}
 setInterval(()=>{
  const c=el.querySelector("[data-testid=half-clock]"),n=elapsed(),text=n===undefined?"":mmss(n);
  if(c&&c.textContent!==text)c.textContent=text;
 },250);
 const title=(s)=>`<small>${WEEKS[s.wi].n} · ${s.makeup?"Make up ":""}${label(s.date)} · ${s.h?"afternoon":"morning"}</small><div class="id"><span class="tag ${s.p}">${s.p}</span><b>${W[s.p].name} · Half ${s.h+1}</b><span class="hc">${s.h+1}</span></div>`;
+// The half's steps in order, a line per round; the longest exercise or rest stands out.
+function splitsHTML(s){
+ const t=splits[s.k];if(!t)return "";
+ const longest=Object.keys(t).filter((k)=>k!=="warm"&&k!=="cool").sort((a,b)=>t[b]-t[a])[0];
+ const one=(k,name)=>t[k]?`<span data-longest="${k===longest}">${name} ${mmss(t[k])}</span>`:"";
+ const lines=[one("warm","Warm-up")];
+ for(let r=1;r<=WEEKS[s.wi].r[1];r++){
+  const did=W[s.p].halves[s.h].ex.map((e,i)=>one(`${r}-${i+1}`,e.n)).filter(Boolean).join(" · ");
+  lines.push(did&&`Round ${r}: ${did}`,one(`rest-${r}`,"Rest"));
+ }
+ lines.push(one("cool","Cool-down"));
+ return `<ul class="splits" data-testid="summary-steps">${lines.filter(Boolean).map((x)=>`<li>${x}</li>`).join("")}</ul>`;
+}
 let summary=null; // the half just finished and its rounds, until Continue
 function renderSummary(){
  const {s,rounds}=summary,n=times[s.k],slots=blockSlots(),nx=current();
  el.dataset.slot=s.k;el.dataset.step="summary";el.dataset.makeup=String(Boolean(s.makeup));
- el.innerHTML=`<div class="nh">${title(s)}</div><div class="pane ${s.p}"><p class="ok">✓ Half ${s.h+1} done</p>${n===undefined?"":`<p class="big" data-testid="summary-time">${mmss(n)}</p>`}
+ el.innerHTML=`<div class="nh">${title(s)}</div><div class="pane ${s.p}"><p class="ok">✓ Half ${s.h+1} done</p>${n===undefined?"":`<p class="big" data-testid="summary-time">${mmss(n)}</p>`}${splitsHTML(s)}
   <p class="cue" data-testid="summary-did">${rounds} round${rounds===1?"":"s"} of ${W[s.p].halves[s.h].ex.map((e)=>e.n).join(" and ")}</p><p class="cue" data-testid="summary-block">${slots.filter(counts).length} of ${slots.length} halves done</p>
   ${nx?`<p class="then" data-testid="summary-next">Next: ${nx.makeup?"Make up ":""}${label(nx.date)} · ${W[nx.p].name} · Half ${nx.h+1}</p>`:""}<button class="done" type="button" data-testid="step-next" data-continue>Continue</button></div>`;
 }
@@ -497,14 +534,15 @@ el.addEventListener("click",(e)=>{
  if(b.dataset.newblock!==undefined){pos={};change({op:"block",start:todayIso(),days:block().days});return}
  if(b.dataset.go!==undefined){
   // The clock starts on leaving the start screen, and going back there resets it.
-  const to=+b.dataset.go,at=pos.k===s.k&&pos.i>0?pos.at:Date.now();
-  pos={k:s.k,i:to,...(to>0&&at?{at}:{}),...(b.dataset.back===undefined?{}:{b:+b.dataset.back})};save();renderAll();
+  const to=+b.dataset.go,under=pos.k===s.k&&pos.i>0;
+  const timing=!under?{at:Date.now()}:pos.at?{at:pos.at,...stepDone(s)}:{};
+  pos={k:s.k,i:to,...(to>0?timing:{}),...(b.dataset.back===undefined?{}:{b:+b.dataset.back})};save();renderAll();
  }
  else if(b.dataset.fin!==undefined){
   // Cooling down early keeps the last exercise done in pos.b; otherwise every round was done.
-  const n=elapsed();
+  const n=elapsed(),{t}=stepDone(s);
   summary={s,rounds:pos.b===undefined?WEEKS[s.wi].r[1]:steps(s)[pos.b].r};
-  pos={};change(s.makeup?{op:"madeup",k:s.k,on:todayIso(),s:n}:{op:"done",k:s.k,s:n});
+  pos={};change(s.makeup?{op:"madeup",k:s.k,on:todayIso(),s:n,t}:{op:"done",k:s.k,s:n,t});
  }
  else if(b.dataset.skip!==undefined){pos={};change({op:"skipped",k:s.k})}
 });
