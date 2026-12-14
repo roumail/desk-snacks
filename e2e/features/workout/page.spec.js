@@ -23,6 +23,19 @@ test.describe('Feature: The page', () => {
     });
   });
 
+  test('Scenario: on a laptop, the card has the top row to itself', async ({ page }) => {
+    await test.step('When I open the page on a laptop', async () => {
+      await goto(page);
+    });
+    await test.step('Then the tracker is on the page, below the card', async () => {
+      await expect(page.getByTestId('up-next')).toBeInViewport();
+      await expect(page.getByTestId('tracker-count')).toBeVisible();
+      const card = await page.getByTestId('up-next').boundingBox();
+      const tracker = await page.getByTestId('tracker-day').first().boundingBox();
+      expect(tracker.y).toBeGreaterThanOrEqual(card.y + card.height);
+    });
+  });
+
   test('Scenario: the page fits the iPhone screen @iphone', async ({ page }) => {
     await test.step('When I open the page on an iPhone', async () => {
       await goto(page);
