@@ -24,7 +24,7 @@ const finishAfterOneRound = async (page) => {
 };
 
 test.describe('Feature: Workout clock', () => {
-  test.fixme('Scenario: the clock starts with the warm-up', async ({ page }) => {
+  test('Scenario: the clock starts with the warm-up', async ({ page }) => {
     await test.step('Given it is Mon 7 Dec and the card is on its start screen, with no clock', async () => {
       await nineOClock(page, '2026-12-07');
       await goto(page);
@@ -42,7 +42,7 @@ test.describe('Feature: Workout clock', () => {
     });
   });
 
-  test.fixme('Scenario: the clock keeps counting between steps and while the page is closed', async ({ page }) => {
+  test('Scenario: the clock keeps counting between steps and while the page is closed', async ({ page }) => {
     await test.step('Given I started the warm-up 4 minutes ago', async () => {
       await nineOClock(page, '2026-12-07');
       await goto(page);
@@ -61,7 +61,7 @@ test.describe('Feature: Workout clock', () => {
     });
   });
 
-  test.fixme('Scenario: going back to the start screen resets the clock', async ({ page }) => {
+  test('Scenario: going back to the start screen resets the clock', async ({ page }) => {
     await test.step('Given I started the warm-up 2 minutes ago', async () => {
       await nineOClock(page, '2026-12-07');
       await goto(page);
@@ -78,7 +78,7 @@ test.describe('Feature: Workout clock', () => {
     });
   });
 
-  test.fixme('Scenario: finishing a half shows how long it took', async ({ page }) => {
+  test('Scenario: finishing a half shows how long it took', async ({ page }) => {
     await test.step('Given I started the first half of Mon 7 Dec 12 minutes and 34 seconds ago', async () => {
       await nineOClock(page, '2026-12-07');
       await goto(page);
@@ -95,7 +95,7 @@ test.describe('Feature: Workout clock', () => {
     });
   });
 
-  test.fixme('Scenario: a finished half’s time is saved in its commit', async ({ page, seed, github }) => {
+  test('Scenario: a finished half’s time is saved in its commit', async ({ page, seed, github }) => {
     await test.step('Given a token is saved, and I started the first half of Mon 7 Dec 12 minutes and 34 seconds ago', async () => {
       await nineOClock(page, '2026-12-07');
       await seed.token(TOKEN);
@@ -115,7 +115,7 @@ test.describe('Feature: Workout clock', () => {
     });
   });
 
-  test.fixme('Scenario: a half finished on a later day than it was started has no time', async ({ page, seed, github }) => {
+  test('Scenario: a half finished on a later day than it was started has no time', async ({ page, seed, github }) => {
     await test.step('Given I started the first half of Mon 7 Dec, left it, and it is now Tue 8 Dec', async () => {
       await nineOClock(page, '2026-12-07');
       await seed.token(TOKEN);
@@ -137,7 +137,7 @@ test.describe('Feature: Workout clock', () => {
     });
   });
 
-  test.fixme('Scenario: unticking a half drops its time, and ticking it by hand gives it none', async ({ page, seed }) => {
+  test('Scenario: unticking a half drops its time, and ticking it by hand gives it none', async ({ page, seed }) => {
     await test.step('Given the first half of Mon 7 Dec is done, in 12:34', async () => {
       await nineOClock(page, '2026-12-07');
       await seed.ticks(['2026-12-07-1']);
@@ -157,7 +157,7 @@ test.describe('Feature: Workout clock', () => {
     });
   });
 
-  test.fixme('Scenario: the dashboard shows the average time of a half, week by week', async ({ page, seed }) => {
+  test('Scenario: the dashboard shows the average time of a half, week by week', async ({ page, seed }) => {
     await test.step('Given last week’s timed halves took 12 and 14 minutes, a third has no time, and it is Mon 14 Dec', async () => {
       await nineOClock(page, '2026-12-14');
       await seed.ticks(['2026-12-07-1', '2026-12-07-2', '2026-12-10-1']);
