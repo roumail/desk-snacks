@@ -9,10 +9,10 @@
 /* VOICE everyday: a daily tool glanced at between meetings; explanations live in README.md
    IDEA a gym punch card: one hole per half-workout, punched when done
    PICTURE the "Up next" card: exactly what to do now, with one big Done button
-   COLOUR white ground, near-black ink, tomato #e8472b leads, deep green #1d6b57 supports
+   COLOUR white ground, near-black ink leads; green #1d6b57 means done and nothing else; amber warm-up, blue cool-down; tomato #e8472b for links and buttons off the card. A and B share their colours: the letter tells them apart
    TYPE Archivo 800 + Inter
    LAYOUT one column on every screen: Up next alone on top, then the tracker, then the workouts reference */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121212);--ink:light-dark(#151515,#f2f2f2);--mute:light-dark(#5b5b5b,#a8a8a8);--line:light-dark(#e4e4e4,#2c2c2c);--hot:light-dark(#e8472b,#ff6a4d);--hot2:light-dark(#fdeae5,#3a1d16);--grn:light-dark(#1d6b57,#5cc8a8);--grn2:light-dark(#e3f2ed,#13302a);--card:light-dark(#f7f7f7,#1b1b1b)}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121212);--ink:light-dark(#151515,#f2f2f2);--mute:light-dark(#5b5b5b,#a8a8a8);--line:light-dark(#e4e4e4,#2c2c2c);--hot:light-dark(#e8472b,#ff6a4d);--grn:light-dark(#1d6b57,#5cc8a8);--grn2:light-dark(#e3f2ed,#13302a);--card:light-dark(#f7f7f7,#1b1b1b)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;margin:0}
@@ -33,8 +33,7 @@ p{margin:0 0 10px}
 .rule{margin:12px 0 0;padding:10px 12px;border-radius:10px;background:var(--card);font-size:15px}
 button.done{margin-top:14px;width:100%;min-height:50px;border:0;border-radius:10px;background:var(--hot);color:#fff;font:600 17px Inter,sans-serif;cursor:pointer}
 button.done:hover{filter:brightness(1.08)}
-.tag{font-family:Archivo,sans-serif;font-weight:800;font-size:15px;width:26px;height:26px;border-radius:6px;display:inline-grid;place-items:center;flex:none;vertical-align:middle}
-.tag.A{background:var(--hot2);color:var(--hot)}.tag.B{background:var(--grn2);color:var(--grn)}
+.tag{font-family:Archivo,sans-serif;font-weight:800;font-size:15px;width:26px;height:26px;border-radius:6px;display:inline-grid;place-items:center;flex:none;vertical-align:middle;background:var(--line);color:var(--ink)}
 .ex{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:10px 0;border-top:1px solid var(--line)}
 .ex b{font-size:17px}
 .ex .dose{font-family:Archivo,sans-serif;font-weight:800;white-space:nowrap;text-align:right}
@@ -49,49 +48,50 @@ button.done:hover{filter:brightness(1.08)}
 .wk small{font-family:Inter,sans-serif;font-weight:400;color:var(--mute);font-size:13px}
 .day{flex-wrap:wrap}
 .hole{width:40px;height:40px;border-radius:50%;border:2px dashed var(--mute);background:none;cursor:pointer;font:600 14px Inter,sans-serif;color:var(--mute);flex:none}
-.hole:hover{border-color:var(--hot);color:var(--hot)}
-.hole:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
-.hole.on{border:2px solid var(--hot);background:var(--hot);color:#fff}
-.hole.on.B{border-color:var(--grn);background:var(--grn)}
-.hole.cur{border-style:solid;border-color:var(--ink);color:var(--ink)}
+.hole:hover{border-color:var(--ink);color:var(--ink)}
+.hole:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.hole.on{border:2px solid var(--grn);background:var(--grn);color:var(--bg)}
 .prog{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:center;padding:12px 14px;font-size:14px;color:var(--mute)}
 .prog i{flex:1 1 100%;display:block;height:8px;border-radius:4px;background:var(--line);overflow:hidden}
-.prog i s{display:block;height:100%;background:var(--hot);text-decoration:none;transition:width .3s}
+.prog i s{display:block;height:100%;background:var(--grn);text-decoration:none;transition:width .3s}
 .prog button{background:none;border:1px solid var(--line);color:var(--mute);border-radius:6px;padding:4px 10px;font:inherit;font-size:13px;cursor:pointer}
-.key{font-size:13px;color:var(--mute);margin-top:8px}
+.tkey{font-size:14px;color:var(--mute);margin-top:12px}
+.tkey ul{list-style:none;display:flex;flex-wrap:wrap;gap:10px 18px;padding:0;margin:0 0 10px}
+.tkey li{display:flex;align-items:center;gap:8px}
+.tkey .hole{width:26px;height:26px;font-size:12px;display:grid;place-items:center;pointer-events:none}
+.tkey .hole::before{content:"1"}
+.tkey .hole.cur{box-shadow:none}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}
 .wo{border-radius:14px;padding:18px;border:1px solid var(--line)}
-.wo.A{border-top:6px solid var(--hot)}.wo.B{border-top:6px solid var(--grn)}
 .half{margin-top:14px}
 .half h4{margin:0 0 4px;font-size:14px;color:var(--mute);font-weight:600}
 .foot{font-size:13px;color:var(--mute)}
 @media(max-width:820px){.two{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){.prog i s{transition:none}}
 .bar{display:flex;gap:4px;padding:14px 18px 0;align-items:stretch}
-.seg{flex:3;display:flex;flex-direction:column;gap:5px;min-width:0}
+.seg{--c:var(--ink);--c2:var(--line);flex:3;display:flex;flex-direction:column;gap:5px;min-width:0}
 .seg.r{flex:1.2}.seg.wc{flex:2.4}
 .seg i{display:flex;gap:3px;height:14px}
 .seg i b{flex:1;border-radius:4px;background:var(--c2);border:2px solid transparent}
 .seg span{font-size:12px;font-weight:600;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.seg.done i b,.seg i b.done{background:var(--c)}
+.seg.opt i b{background:none;border:2px dashed var(--line)}
 .seg.now i b{border-color:var(--c)}
 .seg i b.now{background:var(--c);opacity:.55}
+.seg.done:not(.skip) i b,.seg:not(.skip) i b.done{background:var(--grn);border:2px solid var(--grn)}
 .seg.now span{color:var(--ink)}
-.seg.opt i b{background:none;border:2px dashed var(--line)}
 .seg.skip{opacity:.35}
 .seg.w{--c:var(--warm);--c2:var(--warm2)}.seg.cd{--c:var(--cool);--c2:var(--cool2)}.seg.r{--c:var(--mute);--c2:var(--line)}
-.seg.A{--c:var(--hot);--c2:var(--hot2)}.seg.B{--c:var(--grn);--c2:var(--grn2)}
 .pane{padding:18px}
 .lbl{font-size:14px;font-weight:600;letter-spacing:.02em;text-transform:uppercase}
-.lbl.w{color:var(--warm)}.lbl.cd{color:var(--cool)}.pane.cd button.done{background:var(--cool)}.lbl.A{color:var(--hot)}.lbl.B{color:var(--grn)}
+.lbl.w{color:var(--warm)}.lbl.cd{color:var(--cool)}.pane.cd button.done{background:var(--cool);color:#fff}
 .big{font:800 clamp(28px,4vw,36px)/1.05 Archivo,Inter,sans-serif;letter-spacing:-.02em;margin:6px 0 4px}
 .dosebig{font:800 22px Archivo,sans-serif;margin:0 0 10px}
 .cue{font-size:17px;margin:0 0 4px}
 .wl{list-style:none;padding:0;margin:8px 0 6px;font-size:18px}
 .wl li{padding:6px 0;border-top:1px solid var(--line)}
 .then{font-size:14px;color:var(--mute);margin-top:14px}
-.pane.w button.done{background:var(--warm)}
-.pane.B button.done{background:var(--grn)}
+.pane button.done{background:var(--ink);color:var(--bg)}
+.pane.w button.done{background:var(--warm);color:#fff}
 .row2{display:flex;gap:10px}.row2 button{flex:1}
 button.done.alt{background:none!important;border:2px solid var(--ink);color:var(--ink)}
 .back{background:none;border:0;color:var(--mute);font:inherit;font-size:14px;cursor:pointer;padding:10px 0 0;text-decoration:underline}
@@ -110,17 +110,15 @@ button.done.alt{background:none!important;border:2px solid var(--ink);color:var(
 .ok{color:var(--grn);font-weight:600;margin:0 0 6px}
 .grid .dim{opacity:.3}
 .grid .cw{background:var(--card)}
-.hole.cur{border:3px solid var(--hot);color:var(--hot);box-shadow:0 0 0 4px var(--hot2)}
-.hole.cur.B{border-color:var(--grn);color:var(--grn);box-shadow:0 0 0 4px var(--grn2)}
-.hole.cur.go{background:linear-gradient(to top,var(--hot2) 50%,transparent 50%)}
-.hole.cur.go.B{background:linear-gradient(to top,var(--grn2) 50%,transparent 50%)}
+.hole.cur{border:3px solid var(--ink);color:var(--ink);box-shadow:0 0 0 4px var(--line)}
+.hole.cur.go{background:linear-gradient(to top,var(--line) 50%,transparent 50%)}
 .prg summary{cursor:pointer;color:var(--mute);font-weight:600;font-size:15px}
 .hole.skip{border-style:dotted;text-decoration:line-through}
 .sync{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px;font-size:14px;color:var(--mute)}
 .sync .ok{margin:0}
 .sync button{background:none;border:1px solid var(--line);color:var(--ink);border-radius:6px;padding:4px 10px;font:inherit;cursor:pointer}
 .sync input{font:inherit;padding:4px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);min-width:0;flex:1 1 180px}
-.hole.madeup{border:2px solid var(--hot);background:var(--hot2);color:var(--hot)}
+.hole.madeup{border:2px solid var(--grn);background:var(--grn2);color:var(--grn)}
 .hole.miss{border:2px solid var(--line);background:repeating-linear-gradient(45deg,transparent 0 4px,var(--line) 4px 6px);color:var(--mute)}
 .hole:disabled{cursor:default;opacity:.35}
 .hole:disabled:hover{border-color:var(--mute);color:var(--mute)}
@@ -151,15 +149,15 @@ button.done.alt{background:none!important;border:2px solid var(--ink);color:var(
 .cday.today{outline:2px solid var(--ink)}
 .dots{display:flex;gap:3px}
 .dots i{width:10px;height:10px;border-radius:50%;border:2px solid var(--mute)}
-.dots i.done{background:var(--hot);border-color:var(--hot)}
+.dots i.done{background:var(--grn);border-color:var(--grn)}
 .dots i.skipped{border-style:dotted}
-.dots i.madeup{background:var(--hot2);border-color:var(--hot)}
-.cday[data-made-up]{box-shadow:inset 0 -3px 0 var(--hot)}
+.dots i.madeup{background:var(--grn2);border-color:var(--grn)}
+.cday[data-made-up]{box-shadow:inset 0 -3px 0 var(--grn)}
 .dots i.missed{border-color:var(--line);background:var(--line)}
 .weeks{margin-top:22px;max-width:560px}
 .wrow{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;padding:8px 0;border-top:1px solid var(--line)}
 .wrow i{grid-column:1/-1;height:8px;border-radius:4px;background:var(--line);overflow:hidden}
-.wrow i s{display:block;height:100%;background:var(--hot);text-decoration:none}
+.wrow i s{display:block;height:100%;background:var(--grn);text-decoration:none}
 .wrow b{text-align:right}.wrow b span{white-space:nowrap}
 .vrow{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;border-top:1px solid var(--line);font-size:17px}
 .vrow button,.watch{background:none;border:2px solid var(--ink);color:var(--ink);border-radius:8px;min-height:44px;padding:6px 14px;font:600 15px Inter,sans-serif;cursor:pointer;flex:none}
@@ -186,7 +184,7 @@ button.done.alt{background:none!important;border:2px solid var(--ink);color:var(
     <div>
       <h2>Tracker</h2>
       <div class="card"><div class="grid" id="grid"></div><div class="prog" id="prog"></div></div>
-      <p class="key">Tap a circle to fix it.</p>
+      <div class="tkey" data-testid="tracker-key"><ul><li><span class="hole on" data-testid="key-done" aria-hidden="true"></span>Done</li><li><span class="hole madeup" data-testid="key-madeup" aria-hidden="true"></span>Made up later</li><li><span class="hole miss" data-testid="key-missed" aria-hidden="true"></span>Missed, still to make up</li><li><span class="hole skip" data-testid="key-skipped" aria-hidden="true"></span>Skipped</li><li><span class="hole cur" data-testid="key-next" aria-hidden="true"></span>Next on the card</li><li><span class="hole" data-testid="key-upcoming" aria-hidden="true"></span>To come</li></ul><p>A and B are the two workouts; 1 and 2 are their halves. Tap a circle to fix it.</p></div>
     </div>
   </div>
 </div></section>
@@ -455,7 +453,7 @@ setInterval(()=>{
  const c=el.querySelector("[data-testid=half-clock]"),n=elapsed(),text=n===undefined?"":mmss(n);
  if(c&&c.textContent!==text)c.textContent=text;
 },250);
-const title=(s)=>`<small>${WEEKS[s.wi].n} · ${s.makeup?"Make up ":""}${label(s.date)} · ${s.h?"afternoon":"morning"}</small><div class="id"><span class="tag ${s.p}">${s.p}</span><b>${W[s.p].name} · Half ${s.h+1}</b><span class="hc">${s.h+1}</span></div>`;
+const title=(s)=>`<small>${WEEKS[s.wi].n} · ${s.makeup?"Make up ":""}${label(s.date)} · ${s.h?"afternoon":"morning"}</small><div class="id"><span class="tag">${s.p}</span><b>${W[s.p].name} · Half ${s.h+1}</b><span class="hc">${s.h+1}</span></div>`;
 // The half's steps in order, a line per round; the longest exercise or rest stands out.
 function splitsHTML(s){
  const t=splits[s.k];if(!t)return "";
@@ -473,7 +471,7 @@ let summary=null; // the half just finished and its rounds, until Continue
 function renderSummary(){
  const {s,rounds}=summary,n=times[s.k],slots=blockSlots(),nx=current();
  el.dataset.slot=s.k;el.dataset.step="summary";el.dataset.makeup=String(Boolean(s.makeup));
- el.innerHTML=`<div class="nh">${title(s)}</div><div class="pane ${s.p}"><p class="ok">✓ Half ${s.h+1} done</p>${n===undefined?"":`<p class="big" data-testid="summary-time">${mmss(n)}</p>`}${splitsHTML(s)}
+ el.innerHTML=`<div class="nh">${title(s)}</div><div class="pane"><p class="ok">✓ Half ${s.h+1} done</p>${n===undefined?"":`<p class="big" data-testid="summary-time">${mmss(n)}</p>`}${splitsHTML(s)}
   <p class="cue" data-testid="summary-did">${rounds} round${rounds===1?"":"s"} of ${W[s.p].halves[s.h].ex.map((e)=>e.n).join(" and ")}</p><p class="cue" data-testid="summary-block">${slots.filter(counts).length} of ${slots.length} halves done</p>
   ${nx?`<p class="then" data-testid="summary-next">Next: ${nx.makeup?"Make up ":""}${label(nx.date)} · ${W[nx.p].name} · Half ${nx.h+1}</p>`:""}<button class="done" type="button" data-testid="step-next" data-continue>Continue</button></div>`;
 }
@@ -491,28 +489,29 @@ function renderNext(){
  const coolAt=st.length-1;
  el.dataset.slot=s.k;el.dataset.step=STEP[cur.t];el.dataset.makeup=String(Boolean(s.makeup));
  const state=(j)=>j<i?"done":j===i?"now":"";
- const skippedRound=(r)=>cur.t==="cool"&&!st.some((x,j)=>j<i&&x.t==="ex"&&x.r===r);
- let bar=`<div class="seg w ${state(1)}"><i><b></b></i><span>Warm-up</span></div>`;
+ // Cooling down early keeps the last exercise done in pos.b: the rounds after it were left out.
+ const skippedRound=(r)=>cur.t==="cool"&&pos.b!==undefined&&r>st[pos.b].r;
+ let bar=`<div data-part class="seg w ${state(1)}"><i><b></b></i><span>Warm-up</span></div>`;
  for(let r=1;r<=mx;r++){
   const idx=st.map((x,j)=>x.t==="ex"&&x.r===r?j:-1).filter((j)=>j>=0);
   const segSt=idx.every((j)=>j<i)?"done":idx.includes(i)?"now":"";
-  bar+=`<div class="seg ${s.p} ${segSt}${r>mn?" opt":""}${r>mn&&skippedRound(r)?" skip":""}"><i>${idx.map((j)=>`<b class="${j<i?"done":j===i?"now":""}"></b>`).join("")}</i><span>Round ${r}${r>mn?" (opt.)":""}</span></div>`;
-  if(r<mx){const j=st.findIndex((x)=>(x.t==="rest"||x.t==="choice")&&x.r===r);bar+=`<div class="seg r ${state(j)}${r>=mn&&skippedRound(r+1)?" skip":""}"><i><b></b></i><span>Rest</span></div>`}
+  bar+=`<div data-part class="seg ${segSt}${r>mn?" opt":""}${r>mn&&skippedRound(r)?" skip":""}"><i>${idx.map((j)=>`<b class="${j<i?"done":j===i?"now":""}"></b>`).join("")}</i><span>Round ${r}${r>mn?" (opt.)":""}</span></div>`;
+  if(r<mx){const j=st.findIndex((x)=>(x.t==="rest"||x.t==="choice")&&x.r===r);bar+=`<div data-part class="seg r ${state(j)}${r>=mn&&skippedRound(r+1)?" skip":""}"><i><b></b></i><span>Rest</span></div>`}
  }
- bar+=`<div class="seg cd ${state(coolAt)}"><i><b></b></i><span>Cool-down</span></div>`;
+ bar+=`<div data-part class="seg cd ${state(coolAt)}"><i><b></b></i><span>Cool-down</span></div>`;
  const nx=st[i+1],nxName=!nx?"":nx.t==="ex"?nx.e.n:nx.t==="cool"?"Cool-down":nx.t==="warm"?"Warm-up":"Rest";
  const go=(j,text,cls="done",back)=>`<button class="${cls}" type="button" data-testid="${cls==="done"?"step-next":"step-cool-down"}" data-go="${j}"${back===undefined?"":` data-back="${back}"`}>${text}</button>`;
  let pane;
  if(cur.t==="intro"){
   const hf=W[s.p].halves[s.h],slots=blockSlots(),prev=slots[slots.findIndex((x)=>x.k===s.k)-1];
   const justDone=prev&&done.has(prev.k)&&prev.date===s.date;
-  pane=`<div class="pane intro ${s.p}">${justDone?`<p class="ok">✓ Half 1 done${times[prev.k]===undefined?"":` in ${mmss(times[prev.k])}`}</p>`:""}<div class="lbl ${s.p}">${hf.t.replace(/^[^:]*: /,"")} · ${mn===mx?mx:mn+"–"+mx} rounds</div><ul>${hf.ex.map((e)=>`<li>${e.n}<span>${e.d}</span></li>`).join("")}</ul>
+  pane=`<div class="pane intro">${justDone?`<p class="ok">✓ Half 1 done${times[prev.k]===undefined?"":` in ${mmss(times[prev.k])}`}</p>`:""}<div class="lbl">${hf.t.replace(/^[^:]*: /,"")} · ${mn===mx?mx:mn+"–"+mx} rounds</div><ul>${hf.ex.map((e)=>`<li>${e.n}<span>${e.d}</span></li>`).join("")}</ul>
   ${go(i+1,"Start warm-up")}<button class="back" type="button" data-testid="skip-half" data-skip>Skip this half</button>`;
  }else if(cur.t==="warm"){
   pane=`<div class="pane w"><div class="lbl w">Warm-up · 3–5 min</div><ul class="wl">${WARM.map((x)=>`<li>${x}</li>`).join("")}</ul><p class="cue">Still stiff? Repeat it.</p>
   ${go(i+1,"Start round 1")}`;
  }else if(cur.t==="ex"){
-  pane=`<div class="pane ${s.p}"><div class="lbl ${s.p}">Round ${cur.r} · exercise ${cur.i+1} of ${n}</div><p class="big">${cur.e.n}</p><p class="dosebig">${cur.e.d}</p><p class="cue">${cur.e.c}</p>
+  pane=`<div class="pane"><div class="lbl">Round ${cur.r} · exercise ${cur.i+1} of ${n}</div><p class="big">${cur.e.n}</p><p class="dosebig">${cur.e.d}</p><p class="cue">${cur.e.c}</p>
   ${go(i+1,`Next: ${nxName}`)}<button class="watch" type="button" data-testid="watch-demo" data-watch="${cur.e.v}"${missing(cur.e.v)?" disabled":""}>${missing(cur.e.v)?"No demo on the shelf":"Watch demo"}</button>`;
  }else if(cur.t==="cool"){
   pane=`<div class="pane cd"><div class="lbl cd">Cool-down · 2 min</div><ul class="wl">${COOL.map((x)=>`<li>${x}</li>`).join("")}</ul>
@@ -524,7 +523,7 @@ function renderNext(){
  }
  if(i>0)pane+=`<button class="back" type="button" data-testid="step-back" data-go="${cur.t==="cool"&&pos.b!==undefined?pos.b:i-1}">← Back</button>`;
  pane+=`</div>`;
- el.innerHTML=`<div class="nh">${i>0&&elapsed()!==undefined?`<span class="clk" role="timer" aria-live="off" aria-label="Time so far" data-testid="half-clock">${mmss(elapsed())}</span>`:""}${title(s)}</div><div class="bar">${bar}</div>${pane}`;
+ el.innerHTML=`<div class="nh">${i>0&&elapsed()!==undefined?`<span class="clk" role="timer" aria-live="off" aria-label="Time so far" data-testid="half-clock">${mmss(elapsed())}</span>`:""}${title(s)}</div><div class="bar" data-testid="step-bar">${bar}</div>${pane}`;
 }
 el.addEventListener("click",(e)=>{
  const b=e.target.closest("button");if(!b)return;
@@ -562,9 +561,9 @@ function renderGrid(){
    const two=slots.filter((s)=>s.date===date);
    if(!two.length){h+=`<div class="day${cw}"></div>`;return}
    const p=two[0].p,isToday=cs.date===date;
-   h+=`<div class="day${cw}"><span class="tag ${p}${isToday?"":" dim"}" title="${W[p].name}" data-testid="tracker-workout-${date}">${p}</span>`+two.map((s)=>{
+   h+=`<div class="day${cw}"><span class="tag${isToday?"":" dim"}" title="${W[p].name}" data-testid="tracker-workout-${date}">${p}</span>`+two.map((s)=>{
     const st=stateOf(s),on=st==="done";
-    return `<button type="button" class="hole ${p}${on?" on":""}${st==="skipped"?" skip":""}${st==="missed"?" miss":""}${st==="madeup"?" madeup":""}${s.k===cur?" cur"+(going?" go":""):""}${st==="upcoming"&&s.k!==cur?" dim":""}" data-k="${s.k}" data-testid="slot-${s.k}" data-state="${st}" data-current="${s.k===cur}" aria-pressed="${on}" aria-label="${label(date)} workout ${p} ${s.h?"second":"first"} half, ${st}"${s.date>t?" disabled":""}>${s.h+1}</button>`;
+    return `<button type="button" class="hole${on?" on":""}${st==="skipped"?" skip":""}${st==="missed"?" miss":""}${st==="madeup"?" madeup":""}${s.k===cur?" cur"+(going?" go":""):""}${st==="upcoming"&&s.k!==cur?" dim":""}" data-k="${s.k}" data-testid="slot-${s.k}" data-state="${st}" data-current="${s.k===cur}" aria-pressed="${on}" aria-label="${label(date)} workout ${p} ${s.h?"second":"first"} half, ${st}"${s.date>t?" disabled":""}>${s.h+1}</button>`;
    }).join("")+`</div>`;
   });
  }
@@ -800,7 +799,7 @@ function renderAll(){
 }
 document.getElementById("workouts").innerHTML=["A","B"].map((k)=>{
  const w=W[k];
- return `<div class="wo ${k}"><h3><span class="tag ${k}" style="margin-right:8px">${k}</span>${w.name}</h3>`+
+ return `<div class="wo"><h3><span class="tag" style="margin-right:8px">${k}</span>${w.name}</h3>`+
  w.halves.map((s)=>`<div class="half"><h4>${s.t}</h4>`+s.ex.map(exHTML).join("")+`</div>`).join("")+`</div>`;
 }).join("");
 renderAll();

@@ -16,7 +16,7 @@ const look = (circle) => circle.evaluate((el) => {
 });
 
 test.describe('Feature: Tracker key and colours', () => {
-  test.fixme('Scenario: done is the same green for both workouts', async ({ page, seed }) => {
+  test('Scenario: done is the same green for both workouts', async ({ page, seed }) => {
     await test.step('Given Mon 7 Dec (Workout A) and Thu 10 Dec (Workout B) are done, and it is Fri 11 Dec', async () => {
       await today(page, '2026-12-11');
       await seed.ticks(['2026-12-07-1', '2026-12-07-2', '2026-12-10-1', '2026-12-10-2']);
@@ -30,7 +30,7 @@ test.describe('Feature: Tracker key and colours', () => {
     });
   });
 
-  test.fixme('Scenario: the letters say which workout it is, in one plain colour', async ({ page }) => {
+  test('Scenario: the letters say which workout it is, in one plain colour', async ({ page }) => {
     await test.step('Given it is Mon 7 Dec', async () => {
       await today(page, '2026-12-07');
     });
@@ -47,7 +47,7 @@ test.describe('Feature: Tracker key and colours', () => {
     });
   });
 
-  test.fixme('Scenario: the key under the tracker names every kind of circle', async ({ page }) => {
+  test('Scenario: the key under the tracker names every kind of circle', async ({ page }) => {
     await test.step('When I open the page', async () => {
       await today(page, '2026-12-07');
       await goto(page);
@@ -61,7 +61,7 @@ test.describe('Feature: Tracker key and colours', () => {
     });
   });
 
-  test.fixme('Scenario: each circle in the key looks like the ones on the tracker', async ({ page, seed }) => {
+  test('Scenario: each circle in the key looks like the ones on the tracker', async ({ page, seed }) => {
     await test.step('Given it is Mon 14 Dec, and the first week has a half done, skipped, made up and missed', async () => {
       await today(page, '2026-12-14');
       await seed.ticks(['2026-12-07-1']);
@@ -85,7 +85,7 @@ test.describe('Feature: Tracker key and colours', () => {
     });
   });
 
-  test.fixme('Scenario: the key fits the iPhone screen @iphone', async ({ page }) => {
+  test('Scenario: the key fits the iPhone screen @iphone', async ({ page }) => {
     await test.step('When I open the page on an iPhone', async () => {
       await goto(page);
     });
@@ -95,7 +95,7 @@ test.describe('Feature: Tracker key and colours', () => {
     });
   });
 
-  test.fixme('Scenario: the card looks the same for both workouts', async ({ page, seed }) => {
+  test('Scenario: the card looks the same for both workouts', async ({ page, seed }) => {
     const nextColour = () => next(page).evaluate((el) => getComputedStyle(el).backgroundColor);
     let workoutA;
     await test.step('Given I am at the first exercise of Mon 7 Dec, Workout A', async () => {
@@ -120,7 +120,7 @@ test.describe('Feature: Tracker key and colours', () => {
     });
   });
 
-  test.fixme('Scenario: the steps I finished are green on the card, and a round I left out isn’t', async ({ page, seed }) => {
+  test('Scenario: the steps I finished are green on the card, and a round I left out isn’t', async ({ page, seed }) => {
     const part = (name) => page.getByTestId('step-bar').locator('[data-part]').filter({ hasText: name }).locator('b').first();
     await test.step('Given I am resting after round 1 of Mon 7 Dec, half 1', async () => {
       await today(page, '2026-12-07');
@@ -142,7 +142,7 @@ test.describe('Feature: Tracker key and colours', () => {
     });
   });
 
-  test.fixme('Scenario: done is green on the dashboard too', async ({ page, seed }) => {
+  test('Scenario: done is green on the dashboard too', async ({ page, seed }) => {
     await test.step('Given Mon 7 Dec is done, and it is Mon 7 Dec', async () => {
       await today(page, '2026-12-07');
       await seed.ticks(['2026-12-07-1', '2026-12-07-2']);
