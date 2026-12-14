@@ -21,6 +21,7 @@ on a laptop and a phone.
 | **Dashboard** | The workouts done, over every block: a streak, a calendar and weekly totals. |
 | **Skipped** | A half you chose not to do, from its start screen. Its circle shows it, it doesn't count as done, and the card moves on. Tapping the circle undoes it. |
 | **Time** | How long a half took, from "Start warm-up" to "Done, finish this half". The clock on the card never pauses. A half ticked by hand, or finished on a later day than it was started, has none. |
+| **Summary** | What the card shows once a half is finished: its time, the rounds and exercises done, the block so far and what's next, until you tap Continue. |
 | **Place** | The step you're at inside the half in progress. It stays on the device. |
 | **Progress branch** | The `progress` branch of this repo. Its `progress.json` lists the slots done and skipped, in date order, the blocks, and the halves' times in seconds (`"times":{"2026-12-07-2":754}`): `{"done":["2026-12-07-2"],"skipped":["2026-12-07-1"],"blocks":[{"start":"2026-12-07","days":["Mon","Thu","Fri"]}]}`. Each change is one commit, so the branch history is the training log. |
 | **Token** | A GitHub fine-grained token that lets the page write to this repo. You enter it once on each device. |
