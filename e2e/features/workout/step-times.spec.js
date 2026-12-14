@@ -33,7 +33,7 @@ const finishInAlmostSeven = async (page) => {
 };
 
 test.describe('Feature: Step times', () => {
-  test.fixme('Scenario: the summary shows the time of each step, and the longest exercise or rest stands out', async ({ page }) => {
+  test('Scenario: the summary shows the time of each step, and the longest exercise or rest stands out', async ({ page }) => {
     await test.step('Given it is Mon 14 Dec, and I started Workout B, half 1', async () => {
       await nineOClock(page, '2026-12-14');
       await goto(page);
@@ -61,7 +61,7 @@ test.describe('Feature: Step times', () => {
     });
   });
 
-  test.fixme('Scenario: the warm-up and cool-down never stand out, and a round not done isn’t listed', async ({ page }) => {
+  test('Scenario: the warm-up and cool-down never stand out, and a round not done isn’t listed', async ({ page }) => {
     await test.step('Given it is Mon 7 Dec, in Week 1', async () => {
       await nineOClock(page, '2026-12-07');
       await goto(page);
@@ -76,7 +76,7 @@ test.describe('Feature: Step times', () => {
     });
   });
 
-  test.fixme('Scenario: going back to a step adds to its time', async ({ page }) => {
+  test('Scenario: going back to a step adds to its time', async ({ page }) => {
     await test.step('Given I did the warm-up for 3 minutes, and spent 10 seconds on the first exercise', async () => {
       await nineOClock(page, '2026-12-07');
       await goto(page);
@@ -97,7 +97,7 @@ test.describe('Feature: Step times', () => {
     });
   });
 
-  test.fixme('Scenario: time with the page closed counts for the step I left it at', async ({ page }) => {
+  test('Scenario: time with the page closed counts for the step I left it at', async ({ page }) => {
     await test.step('Given I did the warm-up for 3 minutes, and am at the first exercise', async () => {
       await nineOClock(page, '2026-12-07');
       await goto(page);
@@ -117,7 +117,7 @@ test.describe('Feature: Step times', () => {
     });
   });
 
-  test.fixme('Scenario: the step times are saved in the half’s commit, and unticking the half drops them', async ({ page, seed, github }) => {
+  test('Scenario: the step times are saved in the half’s commit, and unticking the half drops them', async ({ page, seed, github }) => {
     await test.step('Given a token is saved', async () => {
       await nineOClock(page, '2026-12-07');
       await seed.token(TOKEN);
@@ -144,7 +144,7 @@ test.describe('Feature: Step times', () => {
     });
   });
 
-  test.fixme('Scenario: a half finished on a later day than it was started has no step times', async ({ page }) => {
+  test('Scenario: a half finished on a later day than it was started has no step times', async ({ page }) => {
     await test.step('Given I started the first half of Mon 7 Dec, left it at the warm-up, and it is now Tue 8 Dec', async () => {
       await nineOClock(page, '2026-12-07');
       await goto(page);

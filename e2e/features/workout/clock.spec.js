@@ -111,7 +111,7 @@ test.describe('Feature: Workout clock', () => {
     await test.step('Then one commit records the half and its time', async () => {
       await expect(page.getByTestId('sync-status')).toHaveAttribute('data-sync', 'synced');
       expect(github.commits()).toEqual([{
-        message: 'Done: Mon 7 Dec, half 1, in 12:34', done: ['2026-12-07-1'], skipped: [], blocks: [FIRST_BLOCK], times: { '2026-12-07-1': 754 },
+        message: 'Done: Mon 7 Dec, half 1, in 12:34', done: ['2026-12-07-1'], skipped: [], blocks: [FIRST_BLOCK], times: { '2026-12-07-1': 754 }, steps: { '2026-12-07-1': { warm: 754 } },
       }]);
     });
   });
