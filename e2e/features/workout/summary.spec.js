@@ -21,7 +21,7 @@ const finishAfterOneRound = async (page) => {
 };
 
 test.describe('Feature: Summary of a finished half', () => {
-  test.fixme('Scenario: finishing a half shows what I did', async ({ page }) => {
+  test('Scenario: finishing a half shows what I did', async ({ page }) => {
     await test.step('Given it is Mon 7 Dec and nothing is done', async () => {
       await nineOClock(page, '2026-12-07');
       await goto(page);
@@ -49,7 +49,7 @@ test.describe('Feature: Summary of a finished half', () => {
     });
   });
 
-  test.fixme('Scenario: the half is saved without waiting for Continue', async ({ page, seed, github }) => {
+  test('Scenario: the half is saved without waiting for Continue', async ({ page, seed, github }) => {
     await test.step('Given a token is saved', async () => {
       await nineOClock(page, '2026-12-07');
       await seed.token(TOKEN);
@@ -68,7 +68,7 @@ test.describe('Feature: Summary of a finished half', () => {
     });
   });
 
-  test.fixme('Scenario: opening the page again goes on to the next half', async ({ page }) => {
+  test('Scenario: opening the page again goes on to the next half', async ({ page }) => {
     await test.step('Given the summary of Mon 7 Dec, half 1 is shown', async () => {
       await nineOClock(page, '2026-12-07');
       await goto(page);
@@ -84,7 +84,7 @@ test.describe('Feature: Summary of a finished half', () => {
     });
   });
 
-  test.fixme('Scenario: a make-up ends on a summary too', async ({ page }) => {
+  test('Scenario: a make-up ends on a summary too', async ({ page }) => {
     await test.step('Given it is Sat 12 Dec and nothing was done this week', async () => {
       await nineOClock(page, '2026-12-12');
       await goto(page);
@@ -99,7 +99,7 @@ test.describe('Feature: Summary of a finished half', () => {
     });
   });
 
-  test.fixme('Scenario: the last half of the block ends on a summary before the new block', async ({ page, seed }) => {
+  test('Scenario: the last half of the block ends on a summary before the new block', async ({ page, seed }) => {
     await test.step('Given only Fri 1 Jan, half 2 is left of the block, at its cool-down', async () => {
       const done = ['2026-12-07', '2026-12-10', '2026-12-11', '2026-12-14', '2026-12-17', '2026-12-18',
         '2026-12-21', '2026-12-24', '2026-12-25', '2026-12-28', '2026-12-31'].flatMap((d) => [`${d}-1`, `${d}-2`]);
@@ -125,7 +125,7 @@ test.describe('Feature: Summary of a finished half', () => {
     });
   });
 
-  test.fixme('Scenario: only finishing shows a summary, and unticking the half closes it', async ({ page }) => {
+  test('Scenario: only finishing shows a summary, and unticking the half closes it', async ({ page }) => {
     await test.step('Given the summary of Mon 7 Dec, half 1 is shown', async () => {
       await nineOClock(page, '2026-12-07');
       await goto(page);
