@@ -16,7 +16,7 @@ on a laptop and a phone.
 | **Missed** | A half neither done nor skipped by the end of its day. It stays owed until the block ends, and the card offers it to make up. |
 | **Made up** | A missed half done on a later day. It counts as done in the totals, but not for the streak. |
 | **Up next card** | The card that walks through the next half to do, one step at a time: today's halves first, then the block's oldest missed half, then the next upcoming one. |
-| **Tracker** | The current block as a grid: a row per week, a column per workout day, a circle per half. Circles up to today can be tapped to fix a mistake. |
+| **Tracker** | The current block as a grid: a row per week, a column per workout day, a circle per half. Green means done, for both workouts; the letter says which workout it is, and a key under the grid names every kind of circle. Circles up to today can be tapped to fix a mistake. |
 | **Settings** | The workout days and the start date of the current block. |
 | **Dashboard** | The workouts done, over every block: a streak, a calendar and weekly totals. |
 | **Skipped** | A half you chose not to do, from its start screen. Its circle shows it, it doesn't count as done, and the card moves on. Tapping the circle undoes it. |
