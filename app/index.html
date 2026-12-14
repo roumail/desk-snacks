@@ -431,7 +431,18 @@ setInterval(()=>{
  const c=el.querySelector("[data-testid=half-clock]"),n=elapsed(),text=n===undefined?"":mmss(n);
  if(c&&c.textContent!==text)c.textContent=text;
 },250);
+const title=(s)=>`<small>${WEEKS[s.wi].n} · ${s.makeup?"Make up ":""}${label(s.date)} · ${s.h?"afternoon":"morning"}</small><div class="id"><span class="tag ${s.p}">${s.p}</span><b>${W[s.p].name} · Half ${s.h+1}</b><span class="hc">${s.h+1}</span></div>`;
+let summary=null; // the half just finished and its rounds, until Continue
+function renderSummary(){
+ const {s,rounds}=summary,n=times[s.k],slots=blockSlots(),nx=current();
+ el.dataset.slot=s.k;el.dataset.step="summary";el.dataset.makeup=String(Boolean(s.makeup));
+ el.innerHTML=`<div class="nh">${title(s)}</div><div class="pane ${s.p}"><p class="ok">✓ Half ${s.h+1} done</p>${n===undefined?"":`<p class="big" data-testid="summary-time">${mmss(n)}</p>`}
+  <p class="cue" data-testid="summary-did">${rounds} round${rounds===1?"":"s"} of ${W[s.p].halves[s.h].ex.map((e)=>e.n).join(" and ")}</p><p class="cue" data-testid="summary-block">${slots.filter(counts).length} of ${slots.length} halves done</p>
+  ${nx?`<p class="then" data-testid="summary-next">Next: ${nx.makeup?"Make up ":""}${label(nx.date)} · ${W[nx.p].name} · Half ${nx.h+1}</p>`:""}<button class="done" type="button" data-testid="step-next" data-continue>Continue</button></div>`;
+}
 function renderNext(){
+ if(summary&&!counts(summary.s))summary=null;
+ if(summary){renderSummary();return}
  const s=current();
  if(!s){
   el.dataset.slot="";el.dataset.step="block-done";el.dataset.makeup="false";
@@ -476,11 +487,12 @@ function renderNext(){
  }
  if(i>0)pane+=`<button class="back" type="button" data-testid="step-back" data-go="${cur.t==="cool"&&pos.b!==undefined?pos.b:i-1}">← Back</button>`;
  pane+=`</div>`;
- el.innerHTML=`<div class="nh">${i>0&&elapsed()!==undefined?`<span class="clk" role="timer" aria-live="off" aria-label="Time so far" data-testid="half-clock">${mmss(elapsed())}</span>`:""}<small>${w.n} · ${s.makeup?"Make up ":""}${label(s.date)} · ${s.h?"afternoon":"morning"}</small><div class="id"><span class="tag ${s.p}">${s.p}</span><b>${W[s.p].name} · Half ${s.h+1}</b><span class="hc">${s.h+1}</span></div></div><div class="bar">${bar}</div>${pane}`;
+ el.innerHTML=`<div class="nh">${i>0&&elapsed()!==undefined?`<span class="clk" role="timer" aria-live="off" aria-label="Time so far" data-testid="half-clock">${mmss(elapsed())}</span>`:""}${title(s)}</div><div class="bar">${bar}</div>${pane}`;
 }
 el.addEventListener("click",(e)=>{
  const b=e.target.closest("button");if(!b)return;
  const s=current();
+ if(b.dataset.continue!==undefined){summary=null;renderAll();return}
  if(b.dataset.watch){playVideo(b.dataset.watch);return}
  if(b.dataset.newblock!==undefined){pos={};change({op:"block",start:todayIso(),days:block().days});return}
  if(b.dataset.go!==undefined){
@@ -488,7 +500,12 @@ el.addEventListener("click",(e)=>{
   const to=+b.dataset.go,at=pos.k===s.k&&pos.i>0?pos.at:Date.now();
   pos={k:s.k,i:to,...(to>0&&at?{at}:{}),...(b.dataset.back===undefined?{}:{b:+b.dataset.back})};save();renderAll();
  }
- else if(b.dataset.fin!==undefined){const n=elapsed();pos={};change(s.makeup?{op:"madeup",k:s.k,on:todayIso(),s:n}:{op:"done",k:s.k,s:n})}
+ else if(b.dataset.fin!==undefined){
+  // Cooling down early keeps the last exercise done in pos.b; otherwise every round was done.
+  const n=elapsed();
+  summary={s,rounds:pos.b===undefined?WEEKS[s.wi].r[1]:steps(s)[pos.b].r};
+  pos={};change(s.makeup?{op:"madeup",k:s.k,on:todayIso(),s:n}:{op:"done",k:s.k,s:n});
+ }
  else if(b.dataset.skip!==undefined){pos={};change({op:"skipped",k:s.k})}
 });
 

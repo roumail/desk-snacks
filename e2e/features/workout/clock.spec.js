@@ -89,6 +89,7 @@ test.describe('Feature: Workout clock', () => {
       await finishAfterOneRound(page);
     });
     await test.step('Then the second half’s start screen says the first took 12:34', async () => {
+      await next(page).click(); // past the summary
       await expect(card(page)).toHaveAttribute('data-slot', '2026-12-07-2');
       await expect(card(page)).toContainText('✓ Half 1 done in 12:34');
       await expect(clock(page)).toHaveCount(0);

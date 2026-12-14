@@ -56,6 +56,7 @@ test.describe('Feature: Up next', () => {
     await test.step('Then the tracker ticks it and the card moves to the second half', async () => {
       await expect(slot(page, '2026-12-07-1')).toHaveAttribute('data-state', 'done');
       await expect(page.getByTestId('tracker-count')).toHaveText('1 of 24 halves done');
+      await next(page).click(); // past the summary
       await expect(card(page)).toHaveAttribute('data-slot', '2026-12-07-2');
       await expect(card(page)).toHaveAttribute('data-step', 'intro');
     });

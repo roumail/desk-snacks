@@ -163,6 +163,7 @@ test.describe('Feature: Progress sync', () => {
       await expect(status(page)).toHaveAttribute('data-sync', 'synced');
       expect(github.commits()).toEqual([{ message: 'Done: Mon 7 Dec, half 1, in 00:00', done: ['2026-12-07-1', '2026-12-07-2'], skipped: [], blocks: BLOCKS, times: { '2026-12-07-1': 0 } }]);
       await expect(slot(page, '2026-12-07-2')).toHaveAttribute('data-state', 'done');
+      await next(page).click(); // past the summary
       await expect(card(page)).toHaveAttribute('data-slot', '2026-12-10-1');
     });
   });

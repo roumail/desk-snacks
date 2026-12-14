@@ -42,6 +42,7 @@ test.describe('Feature: Make-ups', () => {
     await test.step('Then it is made up, counts as done, and the card offers half 2', async () => {
       await expect(slot(page, '2026-12-07-1')).toHaveAttribute('data-state', 'madeup');
       await expect(page.getByTestId('tracker-count')).toHaveText('1 of 24 halves done');
+      await next(page).click(); // past the summary
       await expect(card(page)).toHaveAttribute('data-slot', '2026-12-07-2');
     });
     await test.step('And the dashboard shows it on both dates', async () => {
