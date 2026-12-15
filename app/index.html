@@ -648,7 +648,7 @@ async function openShelf(){
  const config=await googleConfig();
  if(!config)throw new Error("Videos aren’t set up on this site yet.");
  if(!signedIn()){await loadGsi();await signIn(config.clientId)}
- const shelf=await (reader??=import("./vendor/shelfvideo-1.0.0/shelfvideo.js"));
+ const shelf=await (reader??=import("./vendor/shelfvideo-1.1.0/shelfvideo.js"));
  if(!shelfFiles){
   const {files,weeks}=await listShelf();
   shelfFiles=files;
