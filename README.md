@@ -29,8 +29,10 @@ on a laptop and a phone.
 
 ## Why it's built this way
 
-- **One page, no build step.** `app/index.html` is the whole app. It works from
-  the site, or opened as a file from a folder that also holds `videos/` (then
+- **One page, no build step.** `app/index.html` is the page and `app/app.js` its
+  code, in its own file so the page's Content Security Policy can refuse any
+  script written into the page: the token is in the browser's storage. It works
+  from the site, or opened as a file from a folder that also holds `videos/` (then
   each exercise links to its demo clip).
 - **Progress in git.** Ticks used to live only in one browser's storage, so
   another browser, or cleared site data, lost them. With a token, every tick
