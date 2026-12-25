@@ -1,4 +1,4 @@
-// Feature: the page itself: its version, and how it fits a phone. Exercise videos: videos.spec.js.
+// Feature: the page itself: its version, the scripts it refuses, and how it fits a phone. Exercise videos: videos.spec.js.
 import { test, expect, goto } from '../../support.js';
 
 test.describe('Feature: The page', () => {
@@ -20,6 +20,23 @@ test.describe('Feature: The page', () => {
     });
     await test.step('Then the version says dev', async () => {
       await expect(page.getByTestId('app-version')).toHaveText('dev');
+    });
+  });
+
+  test('Scenario: a script written into the page doesn’t run', async ({ page }) => {
+    await test.step('Given the page is open', async () => {
+      await goto(page);
+      await expect(page.getByTestId('up-next')).toBeVisible();
+    });
+    await test.step('When a script is written into it', async () => {
+      await page.evaluate(() => {
+        document.addEventListener('securitypolicyviolation', (e) => { document.body.dataset.refused = e.effectiveDirective; });
+        document.body.insertAdjacentHTML('beforeend', '<img src="data:," onerror="document.body.dataset.ran = true">');
+      });
+    });
+    await test.step('Then the browser refuses it', async () => {
+      await expect(page.locator('body')).toHaveAttribute('data-refused', 'script-src-attr');
+      await expect(page.locator('body')).not.toHaveAttribute('data-ran');
     });
   });
 
